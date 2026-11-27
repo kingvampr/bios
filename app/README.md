@@ -29,4 +29,5 @@ Para gerar de novo: `./build.sh && cd apk && npm install && npm run sync && cd a
 - Cada tela é montada uma vez e depois só atualiza o que muda (≈0,1 ms por atualização).
 - Mapa base: OpenStreetMap, sem chave. No tema escuro o próprio app escurece o mapa por CSS. Com muitos usuários, a política do OpenStreetMap pede um servidor de mapa próprio ou contratado; aí é só trocar a URL em `MapV.restyle()`.
 - Notícias da prefeitura: o app lê `riogrande.rs.gov.br` (página inicial e /noticias), pega os links de notícia e separa o que é evento (festa, show, feira, Natal, Carnaval…) e o que é aviso (trânsito, obras, ônibus, Defesa Civil). No APK a leitura sai pelo Android (CapacitorHttp), então não sofre bloqueio de CORS; no navegador fica o que estava salvo.
-- Aba Festas: Lambe, Orla, Salento, Gold e Cheers, com "Como chegar" e busca do perfil. Agenda de cada casa entra quando ela cadastrar.
+- Linhas: C1 Cassino, F2 FURG, 13 Parque Marinha, 18 Cohab IV/Santa Rosa/Águeda e 30 Junção. Paradas em posições reais (OpenStreetMap) e trajetos pelas ruas (OSRM); itinerário e horários aproximados até chegarem os oficiais.
+- Aba Festas: Gold Lounge, Lambe, Salento e Orla, com linha de ônibus e parada mais perto, e atalhos para Cheers, Sympla e Instagram (nenhum deles libera a agenda para outros apps).

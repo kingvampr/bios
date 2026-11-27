@@ -18,7 +18,7 @@
   --ink: #eaf0f8; --muted: #8b99af; --line: #223049; --line-2: #2c3d5c;
   --sign: #ffd21f; --sign-ink: #1a1400;
   --live: #38e1c6; --you: #4c9dff;
-  --l1: #2fc3cf; --l2: #ff8a4c; --emb: #ff6161;
+  --l1: #2fc3cf; --l2: #ff8a4c; --l3: #7ddc5a; --l4: #ff6fb5; --l5: #6ea8ff; --emb: #ff6161;
   --ok: #4fd98a; --warn: #ffb020; --bad: #ff5d5d;
   --c-festa: #ffd21f; --c-pref: #4c9dff; --c-cult: #b893ff; --c-esp: #4fd98a;
   --shadow: 0 0 0 1px rgb(255 255 255 / .03), 0 12px 32px rgb(0 0 0 / .38);
@@ -33,7 +33,7 @@
     --panel: #ffffff; --panel-2: #f4f7fb; --glass: rgb(255 255 255 / .9);
     --ink: #0b1424; --muted: #5a6880; --line: #d8e0eb; --line-2: #c5d0df;
     --sign: #f5c400; --sign-ink: #1a1400; --live: #0d9b86; --you: #1a6dff;
-    --l1: #0b7a85; --l2: #c4470f; --emb: #c62828;
+    --l1: #0b7a85; --l2: #c4470f; --l3: #2f7d12; --l4: #c2185b; --l5: #1c5fd1; --emb: #c62828;
     --ok: #178a45; --warn: #a86400; --bad: #c62828;
     --c-festa: #c99a00; --c-pref: #1a6dff; --c-cult: #7b4fd6; --c-esp: #178a45;
     --shadow: 0 1px 2px rgb(11 20 36 / .06), 0 8px 24px rgb(11 20 36 / .08);
@@ -45,7 +45,7 @@
   --panel: #ffffff; --panel-2: #f4f7fb; --glass: rgb(255 255 255 / .9);
   --ink: #0b1424; --muted: #5a6880; --line: #d8e0eb; --line-2: #c5d0df;
   --sign: #f5c400; --sign-ink: #1a1400; --live: #0d9b86; --you: #1a6dff;
-  --l1: #0b7a85; --l2: #c4470f; --emb: #c62828;
+  --l1: #0b7a85; --l2: #c4470f; --l3: #2f7d12; --l4: #c2185b; --l5: #1c5fd1; --emb: #c62828;
   --ok: #178a45; --warn: #a86400; --bad: #c62828;
   --c-festa: #c99a00; --c-pref: #1a6dff; --c-cult: #7b4fd6; --c-esp: #178a45;
   --shadow: 0 1px 2px rgb(11 20 36 / .06), 0 8px 24px rgb(11 20 36 / .08);
@@ -248,7 +248,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cs .p { color: var(--muted); font-size: 13px; }
 .cs .x { font-size: 14px; line-height: 1.4; }
 .cs .sa { display: flex; gap: 8px; flex-wrap: wrap; }
-.cs .sa a { text-decoration: none; color: inherit; flex: 1 1 auto; padding: 9px 12px; }
+.cs .sa a, .cs .sa button { text-decoration: none; color: inherit; flex: 1 1 auto; padding: 9px 12px; }
+a.btn { text-decoration: none; color: inherit; }
+.apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ap { text-decoration: none; color: inherit; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
+.ap b { font-family: var(--f-hud); font-size: 15px; }
+.ap span { font-size: 12px; color: var(--muted); line-height: 1.3; }
 .leaflet-bottom.leaflet-left { bottom: calc(var(--dock-h) + 16px + env(safe-area-inset-bottom, 0px)); }
 .leaflet-control-attribution { background: var(--glass) !important; color: var(--muted) !important; font-size: 10px; border-radius: 6px; }
 .leaflet-control-attribution a { color: var(--muted) !important; }
@@ -349,27 +354,90 @@ function every(ini, fim, passo) { const out = []; for (let t = hm(ini), e = hm(f
 function hm(s) { const [h, m] = s.split(":").map(Number); return h * 60 + m; }
 function fmt(min) { min = ((Math.round(min) % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
 
+// Paradas e trajetos: posições reais (OpenStreetMap); trajeto pelas ruas calculado com OSRM. Itinerário aproximado até a prefeitura liberar o oficial.
 const STOPS = {
-  centro:    { name: "Centro · Praça Tamandaré", short: "Centro", pos: [-32.0336, -52.0990] },
-  rodov:     { name: "Rodoviária", pos: [-32.0392, -52.1060] },
-  pvargas:   { name: "Av. Presidente Vargas", short: "Pres. Vargas", pos: [-32.0468, -52.1185] },
-  marinha:   { name: "Parque Marinha", pos: [-32.0545, -52.1330] },
-  italia:    { name: "Av. Itália", pos: [-32.0650, -52.1500] },
-  furg:      { name: "FURG · Carreiros", short: "FURG", pos: [-32.0745, -52.1650] },
-  trevo:     { name: "Trevo do Cassino", pos: [-32.0960, -52.1700] },
-  bolaxa:    { name: "Bolaxa", pos: [-32.1300, -52.1740] },
-  cassEntr:  { name: "Cassino · Entrada", pos: [-32.1700, -52.1650] },
-  cassAv:    { name: "Cassino · Av. Rio Grande", pos: [-32.1866, -52.1590] },
-  cassPraia: { name: "Cassino · Praia", short: "Cassino", pos: [-32.1965, -52.1535] },
+  centro:    { name: "Centro · Praça Tamandaré", short: "Centro", pos: [-32.03306, -52.09988] },
+  pvargas:   { name: "Av. Presidente Vargas", short: "Pres. Vargas", pos: [-32.05104, -52.11928] },
+  juncao:    { name: "Junção · Av. Santos Dumont", short: "Junção", pos: [-32.05798, -52.13978] },
+  rodov:     { name: "Rodoviária", pos: [-32.06285, -52.15035] },
+  furg:      { name: "FURG · Carreiros", short: "FURG", pos: [-32.0705, -52.161] },
+  trevo:     { name: "Estação Trevo · Av. Itália", short: "Trevo", pos: [-32.0953, -52.1612] },
+  marinha:   { name: "Parque Marinha", short: "P. Marinha", pos: [-32.09567, -52.18192] },
+  psp:       { name: "Parque São Pedro", pos: [-32.10828, -52.17738] },
+  profilurb: { name: "Profilurb", pos: [-32.06549, -52.17378] },
+  castelo:   { name: "Castelo Branco", pos: [-32.07532, -52.17885] },
+  cohab4:    { name: "Cohab IV", short: "Cohab IV", pos: [-32.07909, -52.18442] },
+  srosa:     { name: "Santa Rosa", pos: [-32.0823, -52.193] },
+  agueda:    { name: "Cidade de Águeda", short: "Águeda", pos: [-32.08403, -52.18206] },
+  bolaxa:    { name: "Bolaxa · RS-734", pos: [-32.14947, -52.19839] },
+  cassEntr:  { name: "Cassino · Entrada", pos: [-32.1716, -52.1698] },
+  cassAv:    { name: "Cassino · Av. Rio Grande", pos: [-32.18396, -52.15934] },
+  cassPraia: { name: "Cassino · Praia", short: "Cassino", pos: [-32.18838, -52.15497] },
 };
 const LINES = [
-  { id: "cassino", code: "C1", color: "--l1", name: "Cassino · Pres. Vargas", duration: 45, fleetBase: 2101,
-    path: ["centro", [-32.0362, -52.1022], "rodov", "pvargas", "marinha", "italia", [-32.0700, -52.1580], "furg",
-           [-32.0850, -52.1690], "trevo", "bolaxa", [-32.1550, -52.1715], "cassEntr", "cassAv", "cassPraia"],
+  { id: "cassino", code: "C1", color: "--l1", name: "Cassino · Pres. Vargas", duration: 60, fleetBase: 2101,
+    path: ["centro", [-32.03197,-52.0995], [-32.03213,-52.09795], [-32.03983,-52.09972], [-32.03954,-52.10173], [-32.04017,-52.10327],
+      [-32.0405,-52.10347], [-32.04242,-52.10805], [-32.04267,-52.10805], [-32.04488,-52.10623], [-32.04636,-52.10856], [-32.04846,-52.11267],
+      "pvargas", [-32.05367,-52.12582], [-32.05314,-52.12618], [-32.05466,-52.12902], [-32.05871,-52.14436], [-32.05887,-52.14446],
+      [-32.05911,-52.14422], [-32.05917,-52.14376], "juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669],
+      [-32.05871,-52.14436], [-32.05912,-52.14453], [-32.06143,-52.14742], [-32.063,-52.14859], [-32.06334,-52.15011], [-32.06279,-52.15023],
+      "rodov", [-32.06336,-52.15025], [-32.06348,-52.15105], [-32.06572,-52.15042], [-32.06627,-52.15056], [-32.06632,-52.15382],
+      [-32.07193,-52.15604], [-32.07204,-52.15718], [-32.07349,-52.15814], [-32.0728,-52.15965], "furg", [-32.0709,-52.16189], [-32.07076,-52.16198],
+      [-32.0703,-52.16112], [-32.07248,-52.15976], [-32.07295,-52.15978], [-32.07577,-52.15334], [-32.07601,-52.15322], [-32.08423,-52.15627],
+      [-32.095,-52.16155], [-32.09595,-52.16185], "trevo", [-32.09531,-52.16095], [-32.09484,-52.16144], [-32.10332,-52.16546],
+      [-32.11034,-52.17017], [-32.11852,-52.17655], [-32.12178,-52.17951], [-32.12549,-52.18219], [-32.1301,-52.18639], [-32.13261,-52.18829],
+      [-32.13618,-52.19183], [-32.14618,-52.19854], [-32.14744,-52.19872], "bolaxa", [-32.15095,-52.19814], [-32.15194,-52.19772],
+      [-32.15296,-52.19665], [-32.15714,-52.19316], [-32.16069,-52.18798], [-32.16178,-52.18688], [-32.16266,-52.18533], [-32.16654,-52.17976],
+      [-32.16766,-52.17845], [-32.16891,-52.17637], [-32.1727,-52.17216], [-32.17117,-52.17047], [-32.17169,-52.1699], "cassEntr",
+      [-32.17032,-52.16817], [-32.17008,-52.16843], [-32.16961,-52.16782], [-32.18065,-52.15553], [-32.18114,-52.15587], "cassAv",
+      [-32.18488,-52.16051], [-32.18503,-52.16031], [-32.18434,-52.15945], "cassPraia"],
     sched: { u: every("05:20", "23:40", 20), s: every("05:40", "23:40", 30), d: every("06:00", "23:00", 40) } },
   { id: "furg", code: "F2", color: "--l2", name: "FURG · Carreiros", duration: 25, fleetBase: 3201,
-    path: ["centro", [-32.0362, -52.1022], "rodov", "pvargas", "marinha", "italia", [-32.0700, -52.1580], "furg"],
+    path: ["centro", [-32.03197,-52.0995], [-32.03213,-52.09795], [-32.03983,-52.09972], [-32.03954,-52.10173], [-32.04017,-52.10327],
+      [-32.0405,-52.10347], [-32.04242,-52.10805], [-32.04267,-52.10805], [-32.04488,-52.10623], [-32.04636,-52.10856], [-32.04846,-52.11267],
+      "pvargas", [-32.05367,-52.12582], [-32.05314,-52.12618], [-32.05466,-52.12902], [-32.05871,-52.14436], [-32.05887,-52.14446],
+      [-32.05911,-52.14422], [-32.05917,-52.14376], "juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669],
+      [-32.05871,-52.14436], [-32.05912,-52.14453], [-32.06143,-52.14742], [-32.063,-52.14859], [-32.06334,-52.15011], [-32.06279,-52.15023],
+      "rodov", [-32.06336,-52.15025], [-32.06348,-52.15105], [-32.06572,-52.15042], [-32.06627,-52.15056], [-32.06632,-52.15382],
+      [-32.07193,-52.15604], [-32.07204,-52.15718], [-32.07349,-52.15814], [-32.0728,-52.15965], "furg"],
     sched: { u: every("06:00", "23:00", 15), s: every("06:30", "22:30", 30), d: every("07:00", "22:00", 45) } },
+  { id: "marinha", code: "13", color: "--l3", name: "Parque Marinha · P. São Pedro", duration: 40, fleetBase: 1301,
+    path: ["centro", [-32.03197,-52.0995], [-32.03213,-52.09795], [-32.03983,-52.09972], [-32.03954,-52.10173], [-32.04017,-52.10327],
+      [-32.0405,-52.10347], [-32.04242,-52.10805], [-32.04267,-52.10805], [-32.04488,-52.10623], [-32.04636,-52.10856], [-32.04846,-52.11267],
+      "pvargas", [-32.05367,-52.12582], [-32.05314,-52.12618], [-32.05466,-52.12902], [-32.05871,-52.14436], [-32.05887,-52.14446],
+      [-32.05911,-52.14422], [-32.05917,-52.14376], "juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669],
+      [-32.05871,-52.14436], [-32.05912,-52.14453], [-32.06143,-52.14742], [-32.063,-52.14859], [-32.06336,-52.15025], "rodov",
+      [-32.06279,-52.15023], [-32.06334,-52.15011], [-32.06312,-52.14888], [-32.06336,-52.14871], [-32.06665,-52.14972], [-32.0833,-52.15587],
+      [-32.095,-52.16155], [-32.09595,-52.16185], "trevo", [-32.09531,-52.16095], [-32.09484,-52.16144], [-32.10307,-52.16532],
+      [-32.10347,-52.16597], [-32.10283,-52.16837], [-32.10125,-52.17646], [-32.10101,-52.17695], [-32.10102,-52.17774], [-32.10043,-52.18044],
+      [-32.0968,-52.18409], [-32.09565,-52.18273], [-32.09599,-52.18242], [-32.09557,-52.18179], "marinha", [-32.09599,-52.18242],
+      [-32.09565,-52.18273], [-32.0958,-52.18295], [-32.09694,-52.1818], [-32.09793,-52.18153], [-32.09864,-52.18247], [-32.10049,-52.18063],
+      [-32.10089,-52.1789], [-32.10292,-52.1795], [-32.10497,-52.17882], [-32.10817,-52.1791], "psp"],
+    sched: { u: every("05:30", "23:00", 20), s: every("06:00", "23:00", 30), d: every("06:30", "22:30", 45) } },
+  { id: "cohab", code: "18", color: "--l4", name: "Cohab IV · Santa Rosa · Águeda", duration: 38, fleetBase: 1801,
+    path: ["centro", [-32.03197,-52.0995], [-32.03213,-52.09795], [-32.03983,-52.09972], [-32.03954,-52.10173], [-32.04017,-52.10327],
+      [-32.0405,-52.10347], [-32.04242,-52.10805], [-32.04267,-52.10805], [-32.04488,-52.10623], [-32.04636,-52.10856], [-32.04846,-52.11267],
+      "pvargas", [-32.05367,-52.12582], [-32.05314,-52.12618], [-32.05466,-52.12902], [-32.05871,-52.14436], [-32.05887,-52.14446],
+      [-32.05911,-52.14422], [-32.05917,-52.14376], "juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669],
+      [-32.05876,-52.14451], [-32.06326,-52.16529], [-32.06598,-52.17051], [-32.06622,-52.17125], [-32.06679,-52.1721], [-32.06522,-52.17325],
+      "profilurb", [-32.06623,-52.17514], [-32.06782,-52.17397], [-32.07006,-52.17818], [-32.0729,-52.17602], [-32.0747,-52.17931], "castelo",
+      [-32.07606,-52.1783], [-32.07851,-52.18274], [-32.07779,-52.1833], [-32.07851,-52.18433], [-32.07883,-52.18403], "cohab4",
+      [-32.08004,-52.18582], [-32.08037,-52.18552], [-32.08252,-52.18794], [-32.08045,-52.18977], [-32.08269,-52.19265], "srosa",
+      [-32.08115,-52.19403], [-32.08058,-52.19332], [-32.08214,-52.19196], [-32.08045,-52.18977], [-32.08355,-52.18706], [-32.08339,-52.1868],
+      [-32.0854,-52.18334], [-32.08421,-52.18185], "agueda"],
+    sched: { u: every("05:15", "23:15", 20), s: every("05:45", "23:00", 30), d: every("06:30", "22:30", 45) } },
+  { id: "juncao", code: "30", color: "--l5", name: "Junção · P. Marinha · P. São Pedro", duration: 30, fleetBase: 3001,
+    path: ["juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669], [-32.05871,-52.14436], [-32.05912,-52.14453],
+      [-32.06143,-52.14742], [-32.063,-52.14859], [-32.06334,-52.15011], [-32.06279,-52.15023], "rodov", [-32.06336,-52.15025],
+      [-32.06348,-52.15105], [-32.06572,-52.15042], [-32.06627,-52.15056], [-32.06632,-52.15382], [-32.07193,-52.15604], [-32.07204,-52.15718],
+      [-32.07349,-52.15814], [-32.0728,-52.15965], "furg", [-32.0709,-52.16189], [-32.07076,-52.16198], [-32.0703,-52.16112], [-32.07248,-52.15976],
+      [-32.07295,-52.15978], [-32.07577,-52.15334], [-32.07601,-52.15322], [-32.08423,-52.15627], [-32.095,-52.16155], [-32.09595,-52.16185],
+      "trevo", [-32.09531,-52.16095], [-32.09484,-52.16144], [-32.10307,-52.16532], [-32.10347,-52.16597], [-32.10283,-52.16837],
+      [-32.10125,-52.17646], [-32.10101,-52.17695], [-32.10102,-52.17774], [-32.10043,-52.18044], [-32.0968,-52.18409], [-32.09565,-52.18273],
+      [-32.09599,-52.18242], [-32.09557,-52.18179], "marinha", [-32.09599,-52.18242], [-32.09565,-52.18273], [-32.0958,-52.18295],
+      [-32.09694,-52.1818], [-32.09793,-52.18153], [-32.09864,-52.18247], [-32.10049,-52.18063], [-32.10089,-52.1789], [-32.10292,-52.1795],
+      [-32.10497,-52.17882], [-32.10817,-52.1791], "psp"],
+    sched: { u: every("05:40", "22:40", 30), s: every("06:10", "22:10", 40), d: every("07:00", "22:00", 60) } },
 ];
 const EMB = {
   ida:   { where: "Rodoviária de Rio Grande",
@@ -410,17 +478,24 @@ const AVISOS = [
   { id: "fim-de-ano", level: "info", title: "Horários especiais de fim de ano", lines: [], from: "2026-11-20T00:00", to: "2027-01-02T23:59",
     text: "De 24/12 a 01/01 as linhas rodam com horário de domingo. No dia 31/12 há saídas extras para o Cassino até 02:00." },
 ];
-// Casas e festas mais conhecidas. Endereços conferidos em páginas públicas; "a confirmar" quando não achei.
-// A agenda de cada casa entra quando ela cadastrar as festas (Instagram não tem acesso aberto).
+// Casas de festa. Endereços de páginas públicas; posição no mapa pelo OpenStreetMap (aproximada pela rua).
+// ig = perfil do Instagram (sem @) quando confirmado; sympla = termo de busca no Sympla.
 const CASAS = [
-  { id: "lambe", name: "Lambe", c: "--c-festa", kind: "Festa · bloco de Carnaval", addr: "Espaço Lambe · Rua Sérgio Daniel Freire, 268",
-    desc: "Um dos nomes mais conhecidos da festa em Rio Grande: espaço próprio e bloco no Carnaval do Cassino." },
-  { id: "orla", name: "Orla", c: "--c-pref", kind: "Pub · Centro", addr: "Pub da Orla · Rua Visconde de Mauá, 1251",
-    desc: "Pub no Centro, perto da orla. Tem promoção de motorista da rodada." },
-  { id: "salento", name: "Salento", c: "--c-cult", kind: "Samba e pagode · Cassino", addr: "Av. Rio Grande, 634 · Cassino",
-    desc: "Rodas de samba e pagode na avenida principal do Cassino." },
-  { id: "gold", name: "Gold", c: "--warn", kind: "Festa", addr: "", desc: "Festa muito procurada na cidade." },
-  { id: "cheers", name: "Cheers", c: "--c-esp", kind: "Bar e festa", addr: "", desc: "Point conhecido da noite rio-grandina." },
+  { id: "gold", name: "Gold Lounge", c: "--warn", kind: "Casa de festas · Cassino", addr: "Rua Dr. José Dias Jr., 226 · Cassino", pos: [-32.1716, -52.1698],
+    desc: "Festas e eventos no Cassino. Os ingressos costumam sair no Sympla.", sympla: "gold lounge" },
+  { id: "lambe", name: "Lambe", c: "--c-festa", kind: "Festa · bloco de Carnaval", addr: "Espaço Lambe · Rua Dr. Sérgio Daniel Freire, 268 · Cassino", pos: [-32.1701, -52.1656],
+    desc: "Um dos nomes mais conhecidos da festa em Rio Grande: espaço próprio e bloco no Carnaval do Cassino.", sympla: "lambe" },
+  { id: "salento", name: "Salento", c: "--c-cult", kind: "Samba e pagode · Cassino", addr: "Av. Rio Grande, 634 · Cassino", pos: [-32.1840, -52.1593],
+    desc: "Rodas de samba e pagode na avenida principal do Cassino.", sympla: "salento" },
+  { id: "orla", name: "Orla", c: "--c-pref", kind: "Pub · Centro", addr: "Pub da Orla · Rua Visconde de Mauá, 1251", pos: [-32.0374, -52.1157],
+    desc: "Pub no Centro. Tem promoção de motorista da rodada.", sympla: "orla rio grande" },
+];
+// Onde a galera descobre as festas. Nenhum deles tem acesso aberto para o app puxar a agenda sozinho,
+// então o app leva direto para a página certa (no celular abre o próprio app, se estiver instalado).
+const FESTA_APPS = [
+  { id: "cheers", name: "Cheers", sub: "Ingressos e lista das festas", url: "https://cheers.com.br/" },
+  { id: "sympla", name: "Sympla", sub: "Eventos em Rio Grande", url: "https://www.sympla.com.br/eventos/rio-grande-rs" },
+  { id: "insta", name: "Instagram", sub: "Perfil das casas", url: "https://www.instagram.com/explore/search/keyword/?q=festa%20rio%20grande%20cassino" },
 ];
 // Fontes ao vivo da prefeitura. O app lê a página de notícias e separa o que é evento e o que é aviso.
 const PREF = { site: "https://www.riogrande.rs.gov.br", pages: ["https://www.riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias"] };
@@ -983,7 +1058,25 @@ function newsStatus() {
   return ago == null ? "" : `Atualizado ${ago < 1 ? "agora" : ago < 60 ? `há ${ago} min` : `há ${Math.round(ago / 60)} h`}${News.status === "stale" ? " · sem conexão, mostrando o que estava salvo" : ""}.`;
 }
 const mapsLink = c => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((c.addr || c.name) + ", Rio Grande - RS");
-const igLink = c => "https://www.google.com/search?q=" + encodeURIComponent(c.name + " Rio Grande RS instagram");
+const igLink = c => c.ig ? "https://www.instagram.com/" + c.ig + "/" : "https://www.instagram.com/explore/search/keyword/?q=" + encodeURIComponent(c.name + " rio grande");
+const symplaLink = c => "https://www.sympla.com.br/pesquisar?s=" + encodeURIComponent(c.sympla || c.name) + "&cidade=Rio%20Grande";
+function busTo(pos) {
+  const st = nearestStop(pos), d = dist(pos, STOPS[st].pos);
+  return { st, d, html: `${linesAt(st).map(l => `<span class="chip" style="--c:${cv(l.color)}">${l.code}</span>`).join(" ")} até ${esc(stopName(st))}${d < 0.08 ? ", fica do lado da parada" : `, depois ${km(d)} a pé (${walkMin(d)} min)`}` };
+}
+function openCasa(id) {
+  const c = CASAS.find(x => x.id === id); if (!c) return;
+  go("mapa"); if (!MapV.map) return;
+  const b = busTo(c.pos);
+  if (MapV.casaMk) MapV.casaMk.remove();
+  MapV.casaMk = L.marker(c.pos, { zIndexOffset: 800, icon: L.divIcon({ className: "ev-icon", iconSize: [34, 40], iconAnchor: [17, 40], html: `<div class="evp" style="--cc:${cv(c.c)}"><b>${esc(c.name.slice(0, 2).toUpperCase())}</b><i></i></div>` }) }).addTo(MapV.map);
+  for (const l of linesAt(b.st)) state.filter[l.id] = true; store.set("filter", state.filter); MapV.applyFilter();
+  openSheet(`<div class="eyebrow" style="color:${cv(c.c)}">${esc(c.kind)}</div><h3>${esc(c.name)}</h3><p class="note">${esc(c.addr)}</p>
+    <dl class="kv"><dt>De ônibus</dt><dd>${b.html}</dd></dl>
+    <div class="sa"><button class="btn pri grow" type="button" id="shCsStop">Ver a parada</button><a class="btn" href="${mapsLink(c)}" target="_blank" rel="noopener">Google Maps ↗</a></div>`, false);
+  $("#shCsStop").onclick = () => focusStop(b.st);
+  flyTo([c.pos, STOPS[b.st].pos], 16);
+}
 
 /* ================================================================
    CIDADE
@@ -997,6 +1090,7 @@ const Cidade = {
     $("#cCats").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { state.evCat = b.dataset.c; this.update(); } };
     $("#cList").onclick = e => {
       const b = e.target.closest("[data-ev]"); if (b) return openEvent(b.dataset.ev);
+      const cs = e.target.closest("[data-casa]"); if (cs) return openCasa(cs.dataset.casa);
       if (e.target.closest("#cRe")) News.refresh(true);
     };
     this.mounted = true;
@@ -1025,12 +1119,16 @@ const Cidade = {
       setHTML($("#cList"), html || '<p class="panel empty" style="padding:16px">Nenhum evento nesta categoria.</p>');
       setHTML($("#cNote"), "As notícias vêm direto do site da prefeitura. Os eventos da agenda com a etiqueta “exemplo” são ilustrativos até a agenda oficial ser cadastrada.");
     } else if (t === "roles") {
-      setHTML($("#cList"), CASAS.map(c => `<article class="panel cs" style="--cc:${cv(c.c)}">
+      setHTML($("#cList"), `<div class="month">Onde sai a agenda das festas</div><div class="apps">${FESTA_APPS.map(a =>
+          `<a class="panel ap" href="${a.url}" target="_blank" rel="noopener"><b>${esc(a.name)} ↗</b><span>${esc(a.sub)}</span></a>`).join("")}</div>
+        <div class="month">Casas</div>` + CASAS.map(c => `<article class="panel cs" style="--cc:${cv(c.c)}">
         <div class="h"><div class="lg">${esc(c.name.slice(0, 2).toUpperCase())}</div><div><div class="t">${esc(c.name)}</div><div class="p">${esc(c.kind)}</div></div></div>
-        <div class="x">${esc(c.desc)}</div><div class="p">${c.addr ? esc(c.addr) : "Endereço a confirmar"}</div>
-        <div class="sa"><a class="btn" href="${mapsLink(c)}" target="_blank" rel="noopener">${I.map} Como chegar</a>
-          <a class="btn" href="${igLink(c)}" target="_blank" rel="noopener">Ver festas ↗</a></div></article>`).join(""));
-      setHTML($("#cNote"), "A agenda de cada casa aparece aqui quando ela cadastrar as festas no app. Até lá, “Ver festas” abre a busca pelo perfil da casa.");
+        <div class="x">${esc(c.desc)}</div><div class="p">${esc(c.addr)}</div>
+        <div class="p" style="color:var(--ink)">De ônibus: ${busTo(c.pos).html}</div>
+        <div class="sa"><button class="btn" type="button" data-casa="${c.id}">${I.map} Como chegar</button>
+          <a class="btn" href="${symplaLink(c)}" target="_blank" rel="noopener">Ingressos ↗</a>
+          <a class="btn" href="${igLink(c)}" target="_blank" rel="noopener">Instagram ↗</a></div></article>`).join(""));
+      setHTML($("#cNote"), "Cheers, Sympla e Instagram não deixam outros apps lerem a agenda, então os botões abrem a página certa. Quando cada casa cadastrar as festas aqui no app, elas aparecem nesta lista com data e hora.");
     } else {
       setHTML($("#cList"), (nAv.length ? stat + nAv.slice(0, 12).map(newsCard).join("") : "") +
         (avs.length ? `<div class="month">Ônibus</div>` + avs.map(a => `<article class="panel av" style="--sev:${cv(SEV[a.level].c)}">
