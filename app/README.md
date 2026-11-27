@@ -1,6 +1,6 @@
 # Rio Grande com você
 
-App de ônibus e agenda da cidade de Rio Grande (RS). Ele **só mostra dados de fontes reais**. Quando uma fonte ainda não foi liberada, a tela avisa que está aguardando. Nenhum dado é de exemplo.
+App de ônibus e agenda da cidade de Rio Grande (RS). Notícias, festas e horários do Embaixador vêm de **fontes reais**, sempre com o link. Enquanto a prefeitura não libera o GPS dos ônibus, o app mostra uma **simulação**: os ônibus andam pelo trajeto conforme o horário, sempre com a etiqueta **SIMULADO** e o aviso de que não é o rastreador real. A simulação não acessa o GPS de ninguém.
 
 ```
  fontes oficiais ──► server/ (Node, sem dependências) ──► /v1/*.json ──► app (APK / PWA)
@@ -14,7 +14,9 @@ App de ônibus e agenda da cidade de Rio Grande (RS). Ele **só mostra dados de 
   - Agenda: festas com data confirmada, cada uma com a fonte e o link.
   - Casas: casas de festa, qual ônibus pegar e a agenda de cada uma.
   - Prefeitura: notícias, avisos e eventos tirados do site oficial.
-- **Embaixador**: horários Rio Grande ⇄ Pelotas cadastrados no painel, com o link da fonte.
+- **Embaixador**: horários oficiais Rio Grande ⇄ Pelotas, lidos no site de passagens da empresa (`data/embaixador.json`, com link e data da conferência). O painel pode substituir esses horários. Também mostra os ônibus "na estrada agora", SIMULADOS pela hora de saída e pela duração da viagem.
+- **Simulação** (`Sim` e `EmbSim` em `app.html`): sem GPS liberado, calcula onde cada ônibus deveria estar pela tabela. Sem as linhas oficiais (GTFS), usa `data/sim-network.json`: paradas em lugares reais (OpenStreetMap), trajetos pelas ruas (OSRM), itinerários e intervalos **estimados**. Quando o GTFS oficial chega, ele substitui a rede simulada sozinho. Quando o GTFS-Realtime chega, os ônibus simulados dão lugar aos de GPS.
+- **Vou me atrasar** (Início, gaveta da parada e Embaixador): mostra quanto tempo você ainda tem para sair e pegar cada ônibus. Conta o tempo de caminhada (pelo GPS, com 30% a mais por causa das ruas, a 4,8 km/h, ou pelo tempo que você informar) e uma folga. Mostra "saia em X min", "saia agora", "corre!" ou "não dá mais", com contagem regressiva.
 - **Fontes e atualização**: abre pelo relógio ou pelo botão no Início. Mostra o estado de cada fonte e quando foi lida pela última vez.
 
 ## O servidor (`server/`)

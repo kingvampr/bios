@@ -21,4 +21,6 @@ sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js#le
 API_URL="${API_URL:-}"
 [ -n "$API_URL" ] && sed -i "s|\"__API__\"|\"${API_URL%/}\"|" dist/index.html
 cp manifest.webmanifest sw.js icon.svg vendor/leaflet.js dist/
+# rede SIMULADA (só usada sem linhas oficiais) e horários oficiais do Embaixador
+mkdir -p dist/data && cp data/*.json dist/data/
 echo "ok: dist/index.html"

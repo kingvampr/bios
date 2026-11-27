@@ -122,6 +122,8 @@ source("sympla", "Sympla (produtores)", (CFG.sympla.everyMin || 30) * 60e3, asyn
 });
 
 let manual = readJSON("manual.json", { events: [], intercity: null });
+// Sem cadastro no painel, usa os horários oficiais que vão junto com o app (data/embaixador.json, com o link da fonte).
+const embFile = () => { for (const f of [path.join(WEB, "data", "embaixador.json"), path.join(ROOT, "..", "data", "embaixador.json")]) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch {} } return null; };
 
 // ---------- montagem das respostas ----------
 const versions = { bundle: 1, vehicles: 1, news: 1, events: 1 };
@@ -186,7 +188,7 @@ const server = http.createServer(async (req, res) => {
     if (p === "/v1/news") return send(req, res, 200, { at: S.prefeitura.lastOk, state: S.prefeitura.state, items: news }, undefined, cache(120));
     if (p === "/v1/events") return send(req, res, 200, { at: new Date().toISOString(), ...allEvents(), venues: loadVenues(),
       sources: { instagram: S.instagram.state, sympla: S.sympla.state, prefeitura: S.prefeitura.state } }, undefined, cache(120));
-    if (p === "/v1/intercity") return send(req, res, 200, manual.intercity || { state: "sem horários oficiais cadastrados" }, undefined, cache(600));
+    if (p === "/v1/intercity") return send(req, res, 200, manual.intercity || embFile() || { state: "sem horários oficiais cadastrados" }, undefined, cache(600));
     if (p === "/v1/live") { // tudo o que muda rápido, numa chamada só
       return send(req, res, 200, { at: new Date().toISOString(), versions, vehicles: { ...vehicles, state: S.rt.state } }, undefined, cache(5));
     }

@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para abrir rápido, mesmo com internet fraca.
-const CACHE = "rgcv-v4";
+const CACHE = "rgcv-v5";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg",
-  "./leaflet.js"];
+  "./leaflet.js", "./data/sim-network.json", "./data/embaixador.json"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

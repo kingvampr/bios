@@ -140,6 +140,30 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bz { position: absolute; width: 24px; height: 18px; margin-left: -12px; border-radius: 5px; background: var(--c); color: #fff; display: grid; place-items: center; transition: left 1s linear; box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent); }
 .bz.ida { top: 4px; } .bz.volta { top: 48px; }
 .bz svg { width: 13px; height: 13px; }
+.bz.sim { opacity: .8; outline: 2px dashed color-mix(in srgb, var(--c) 60%, transparent); outline-offset: 1px; box-shadow: none; }
+.simt { font-family: var(--f-hud); font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--warn); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-right: 2px; }
+.simban { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; border: 1px dashed var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--panel)); font-size: 13px; line-height: 1.4; color: var(--ink); }
+.simban b { font-family: var(--f-hud); color: var(--warn); letter-spacing: .06em; flex: none; }
+.mhud .simban { align-self: flex-start; max-width: min(100% - 24px, 420px); margin: 0 12px; padding: 6px 10px; font-size: 12px; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.btn.late { border-color: color-mix(in srgb, var(--warn) 60%, var(--line-2)); }
+.lt-ctl { display: grid; gap: 10px; margin: 10px 0; }
+.lt-ctl .seg { margin: 0; }
+.stp { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.stp .v { font-family: var(--f-hud); font-weight: 700; font-size: 18px; min-width: 70px; text-align: center; }
+.stp button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2); font-size: 20px; font-weight: 700; color: var(--ink); }
+.lt-big { padding: 14px 16px; border-radius: 16px; background: var(--panel-2); border: 1px solid var(--line-2); text-align: center; }
+.lt-big .n { font-family: var(--f-hud); font-size: 46px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.lt-big.ok .n { color: var(--ok); } .lt-big.warn .n { color: var(--warn); } .lt-big.bad .n { color: var(--bad); }
+.lt-rows { list-style: none; margin: 10px 0 0; padding: 0; }
+.lt-rows li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.lt-rows .st { font-family: var(--f-hud); font-weight: 700; font-size: 14px; text-align: right; }
+.lt-rows .ok { color: var(--ok); } .lt-rows .warn { color: var(--warn); } .lt-rows .bad { color: var(--bad); }
+.lt-rows li.gone { opacity: .5; }
+.eroad { padding: 14px 16px; display: grid; gap: 12px; }
+.eroad .r { display: grid; gap: 6px; }
+.eroad .bar { position: relative; height: 8px; border-radius: 99px; background: var(--line); }
+.eroad .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--emb); }
+.eroad .bar b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--emb); border: 2px dashed var(--bg); }
 .lbls { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
 .lbls .m { color: var(--ink); font-weight: 600; text-align: center; }
 .legend { font-family: var(--f-hud); font-size: 12px; color: var(--muted); display: flex; gap: 12px; }
@@ -289,6 +313,9 @@ button.clock { background: none; border: 0; color: inherit; font: inherit; curso
 .bm .hd::before { content: ""; position: absolute; left: 50%; top: 0; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom: 9px solid var(--c); }
 .bm b { position: absolute; inset: 0; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font-family: var(--f-hud); font-size: 12px; font-weight: 700; border: 2px solid var(--bg); box-shadow: 0 4px 10px rgb(0 0 0 / .35); }
 .bm.sel b { animation: busp 1.6s infinite; }
+.bm.sim b { border: 2px dashed var(--bg); opacity: .9; }
+.bm.sim::after { content: "SIM"; position: absolute; left: 50%; top: 31px; transform: translateX(-50%); font: 700 8px/1 var(--f-hud); letter-spacing: .08em; padding: 2px 3px; border-radius: 3px; background: var(--warn); color: #111; }
+.bm.emb b { border-radius: 9px; font-size: 10px; }
 @keyframes busp { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 70%, transparent), 0 4px 10px rgb(0 0 0 / .35); } 100% { box-shadow: 0 0 0 16px transparent, 0 4px 10px rgb(0 0 0 / .35); } }
 .leaflet-div-icon.bus-icon, .leaflet-div-icon.ev-icon, .leaflet-div-icon.you-icon { background: none; border: 0; }
 .evp { width: 34px; height: 40px; display: grid; justify-items: center; }
@@ -346,6 +373,7 @@ button.clock { background: none; border: 0; color: inherit; font: inherit; curso
     <div class="mhud">
       <div class="mbar"><span class="live"></span><span id="mCount">0 ônibus ao vivo</span><span class="sep"></span><span class="ck">--:--</span></div>
       <div class="chips" id="mChips" role="group" aria-label="Mostrar no mapa"></div>
+      <div class="simban" id="mSim" hidden></div>
     </div>
     <div class="mside">
       <button class="mbtn" type="button" id="mFit" aria-label="Ver a cidade toda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -373,7 +401,8 @@ button.clock { background: none; border: 0; color: inherit; font: inherit; curso
    Todos os dados vêm do servidor (server/), que lê fontes reais:
    GTFS e GTFS-Realtime da operadora, site da prefeitura, Instagram,
    Sympla e cadastros feitos no painel com o link da fonte.
-   O app não inventa nada: sem fonte, a tela diz que está aguardando.
+   Sem fonte oficial, a tela avisa. Enquanto o GPS não é liberado, os ônibus
+   aparecem como SIMULADOS (posição estimada pela tabela), sempre com aviso.
    ================================================================ */
 const API = (() => { const a = "__API__"; return a.startsWith("__") ? "" : a.replace(/\/$/, ""); })();
 
@@ -411,6 +440,7 @@ const I = {
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7L12 3Z"/></svg>',
   ext: "↗",
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>',
 };
 let toastT;
 function toast(msg) {
@@ -468,10 +498,18 @@ const walkMin = d => Math.max(1, Math.round(d / 0.075));
 const D = {
   bundle: null, live: store.get("c:live", null), news: store.get("c:news", null), events: store.get("c:events", null),
   intercity: store.get("c:intercity", null), status: null, online: null, liveAt: 0, errors: {},
+  sim: null, embLocal: null, simLines: false,
 };
+// Vão junto com o app: a rede SIMULADA (usada só enquanto não há linhas oficiais) e os horários oficiais do Embaixador.
+async function loadLocal() {
+  const get = async f => { try { const r = await fetch(f); return r.ok ? r.json() : null; } catch { return null; } };
+  [D.sim, D.embLocal] = await Promise.all([get("data/sim-network.json"), get("data/embaixador.json")]);
+}
+const intercity = () => (D.intercity && D.intercity.dirs) ? D.intercity : (D.embLocal && D.embLocal.dirs) ? D.embLocal : null;
 let STOPS = {}, LINES = [], TRIPIDX = new Map(), STOPLINES = new Map();
 function buildModel(b) {
   STOPS = b ? b.stops : {}; TRIPIDX = new Map(); STOPLINES = new Map();
+  D.simLines = !!(b && b.simulated);
   LINES = !b ? [] : b.lines.map((l, i) => {
     const ln = { id: l.id, code: l.code, name: l.name || l.code, color: l.color || PALETTE[i % PALETTE.length], trips: l.trips || {}, pats: [] };
     ln.pats = l.pats.map(p => {
@@ -488,6 +526,7 @@ function buildModel(b) {
       pat.first = p.stops[0]; pat.last = p.stops[p.stops.length - 1];
       return pat;
     });
+    if (l.headways) ln.trips = simTrips(l, ln.pats);
     // padrão principal (o de mais viagens) para a faixa da tela inicial
     const cnt = ln.pats.map(() => 0); for (const k in ln.trips) for (const t of ln.trips[k]) cnt[t[0]]++;
     ln.main = ln.pats[cnt.indexOf(Math.max(...cnt))] || ln.pats[0];
@@ -497,6 +536,21 @@ function buildModel(b) {
     return ln;
   });
 }
+// Horários SIMULADOS: saídas pelo intervalo estimado de cada linha; o tempo entre paradas é proporcional à distância.
+function simTrips(l, pats) {
+  const out = {}, now = new Date();
+  for (let k = -1; k <= 7; k++) {
+    const d = addDays(now, k), hw = l.headways[dayKey(d)], list = [];
+    if (hw) pats.forEach((p, pi) => {
+      const [a, b, step] = hw, offs = p.stops.map(x => Math.round(x.f * l.duration * 10) / 10);
+      for (let t = hm(a) + pi * Math.round(step / 2); t <= hm(b); t += step) list.push([pi, t, offs, null]);
+    });
+    out[dkey(d)] = list.sort((x, y) => x[1] - y[1]);
+  }
+  return out;
+}
+const simBundle = net => net ? { simulated: true, generatedAt: "sim", note: net.note, stops: net.stops, lines: net.lines } : null;
+function useSim() { if (!D.bundle && !D.simLines && D.sim) { buildModel(simBundle(D.sim)); remountAll(); } }
 const stopName = id => (STOPS[id] || {}).name || "Parada";
 const shortName = id => stopName(id).split(" · ")[0];
 const linesAt = id => [...(STOPLINES.get(id) || [])];
@@ -521,14 +575,16 @@ async function pull(name, path, keep = true) {
 }
 async function loadBundle() {
   const cached = await cacheGet("bundle");
-  if (cached && !D.bundle) { D.bundle = cached; buildModel(cached); refreshAll(); }
+  if (cached && !D.bundle) { D.bundle = cached; buildModel(cached); remountAll(); }
+  useSim();
   try {
     const b = await getJSON("/v1/bundle"); D.online = true;
     if (!D.bundle || D.bundle.generatedAt !== b.generatedAt) { D.bundle = b; buildModel(b); cachePut("bundle", b); remountAll(); }
     delete D.errors.bundle;
   } catch (e) {
     D.errors.bundle = e.status === 404 ? "sem dados" : "sem conexão";
-    if (e.status === 404) { D.bundle = null; buildModel(null); cacheDel("bundle"); remountAll(); }
+    if (e.status === 404 && D.bundle) { D.bundle = null; cacheDel("bundle"); D.simLines = false; LINES = []; }
+    useSim();
     if (!e.status) D.online = false;
   }
 }
@@ -645,11 +701,67 @@ const Live = {
     return out;
   },
 };
+/* Ônibus SIMULADOS: onde o ônibus deveria estar agora pela tabela (oficial, ou a estimada da rede simulada).
+   Não usa GPS de ninguém: é só a conta horário × trajeto. Aparece sempre com a etiqueta SIMULADO. */
+const Sim = {
+  buses(now) {
+    const t = nowMin(now), out = [];
+    for (const ln of LINES) for (const tr of tripsNow(ln, now)) {
+      const o = tr.offs, el = t - tr.dep;
+      if (el < 0 || el > o[o.length - 1]) continue;
+      let i = 1; while (i < o.length - 1 && o[i] < el) i++;
+      const st = tr.pat.stops, k = o[i] > o[i - 1] ? Math.max(0, Math.min(1, (el - o[i - 1]) / (o[i] - o[i - 1]))) : 1;
+      const at = st[i - 1].at + (st[i].at - st[i - 1].at) * k, si = segAt(tr.pat, at);
+      out.push({ id: `s${ln.id}-${tr.pat.dir}-${Math.round(tr.dep)}`, sim: true, car: "simulado", line: ln, pat: tr.pat, dir: tr.pat.dir,
+        at, f: at / tr.pat.len, pos: posAt(tr.pat, at), hd: bearing(tr.pat.pts[si - 1], tr.pat.pts[si]), speed: 0,
+        trip: { dep: tr.dep, offs: o }, tripId: tr.id, upd: null, ts: null, dep: tr.dep });
+    }
+    return out;
+  },
+};
+const simNote = () => D.simLines ? "Rede, horários e posições ESTIMADOS (simulação). Não é o rastreador real nem a tabela oficial."
+  : "Posição estimada pela tabela oficial. Não é o rastreador real: o GPS entra quando a prefeitura liberar.";
+const simBan = () => `<div class="simban"><b>SIMULADO</b><span>${simNote()}</span></div>`;
+
+/* Embaixador: horários oficiais (site da empresa) e posição SIMULADA na estrada pela duração da viagem. */
+const embPts = { ida: "rgc", volta: "pel" };
+function embList(ic, dir, day) {
+  return ((ic.dirs[dir] || {})[day] || []).map(x => Array.isArray(x) ? { dep: hm(x[0]), dur: x[1] || ic.duration || 90, n: x[2] || 1 } : { dep: hm(x), dur: ic.duration || 90, n: 1 })
+    .sort((a, b) => a.dep - b.dep);
+}
+let EMBPAT = null;
+function embPat(dir) {
+  const r = D.embLocal && D.embLocal.route; if (!r || !r.shape) return null;
+  if (!EMBPAT) EMBPAT = {};
+  if (!EMBPAT[dir]) {
+    const pts = dir === "ida" ? r.shape : [...r.shape].reverse(), cum = [0];
+    for (let k = 1; k < pts.length; k++) cum.push(cum[k - 1] + dist(pts[k - 1], pts[k]));
+    EMBPAT[dir] = { pts, cum, len: cum[cum.length - 1] || 1 };
+  }
+  return EMBPAT[dir];
+}
+const EmbSim = {
+  trips(now) {
+    const ic = intercity(); if (!ic) return [];
+    const t = nowMin(now), out = [];
+    for (const dir of ["ida", "volta"]) {
+      const today = embList(ic, dir, dayKey(now)), yest = embList(ic, dir, dayKey(addDays(now, -1))).map(x => ({ ...x, dep: x.dep - 1440 }));
+      for (const x of [...yest, ...today]) {
+        const el = t - x.dep; if (el < 0 || el > x.dur) continue;
+        const pat = embPat(dir), f = el / x.dur, at = pat ? f * pat.len : 0, si = pat ? segAt(pat, at) : 0;
+        out.push({ id: `e${dir}${Math.round(x.dep)}`, sim: true, emb: true, dir, dep: x.dep, dur: x.dur, n: x.n, f, left: x.dur - el,
+          pos: pat ? posAt(pat, at) : null, hd: pat ? bearing(pat.pts[si - 1], pat.pts[si]) : 0,
+          from: ic.dirs[dir].where, to: ic.dirs[dir].to || (dir === "ida" ? "Pelotas" : "Rio Grande") });
+      }
+    }
+    return out;
+  },
+};
 function dkeyMatches(trip) { const n = new Date(); return trip.date === dkey(n) || trip.date === dkey(addDays(n, -1)); }
 const liveOn = () => D.live && D.live.vehicles && D.live.vehicles.state === "ok" && Date.now() - D.liveAt < 90e3;
 
 const Provider = {
-  buses(now) { return liveOn() ? Live.list(now) : []; },
+  buses(now) { return liveOn() ? Live.list(now) : Sim.buses(now); },
   arrivals(stopId, now, horizon = 150) {
     const t = nowMin(now), out = [], live = liveOn() ? Live.list(now) : [];
     const liveByTrip = new Map(live.filter(b => b.tripId).map(b => [b.tripId, b]));
@@ -696,7 +808,7 @@ const gpsAge = b => b.ts ? Math.max(0, Math.round(Date.now() / 1000 - b.ts)) : n
 const state = {
   view: null, myStop: store.get("myStop", null), me: null,
   filter: store.get("filter", {}), showEv: store.get("showEv", true), busLine: "todas",
-  embDir: store.get("embDir", "ida"), embDay: null, cidTab: "agenda", prefKind: "todas",
+  embDir: store.get("embDir", "ida"), embDay: null, showEmb: store.get("showEmb", true), cidTab: "agenda", prefKind: "todas",
 };
 const fixMyStop = () => { if (state.myStop && !STOPS[state.myStop]) state.myStop = null; if (!state.myStop && state.me && LINES.length) state.myStop = nearestStop(state.me.pos); };
 
@@ -713,6 +825,7 @@ function rowSub(a) {
     const lag = a.sched != null ? Math.round(a.at - a.sched) : null;
     return `<span class="gps">GPS</span> a ${km(Math.max(0, a.kmAway))}${lag != null && Math.abs(lag) >= 2 ? ` · ${lag > 0 ? lag + " min atrasado" : -lag + " min adiantado"}` : ""}`;
   }
+  if (D.simLines) return `<span class="simt">SIMULADO</span> horário estimado · sai de ${esc(shortName(a.pat.first))} às ${fmt(a.dep)}`;
   return `tabela · sai de ${esc(shortName(a.pat.first))} às ${fmt(a.dep)}`;
 }
 function rowHTML(a, now) {
@@ -759,7 +872,7 @@ const Inicio = {
   mount() {
     $("#v-inicio").innerHTML = `<div class="wrap">
       ${head("RG", "Rio Grande com você", "Ônibus, horários e a cidade")}
-      <div id="iAlert"></div>
+      <div id="iAlert"></div><div id="iSim"></div>
       <section class="panel stop" aria-label="Sua parada" id="iStopBox"></section>
       <section class="sec" id="iLinesSec"><div class="sec-h"><h2 id="iLinesH">Linhas</h2><div class="legend"><span>▲ IDA</span><span>▼ VOLTA</span></div></div>
         <div class="sec" id="iLines"></div></section>
@@ -776,6 +889,7 @@ const Inicio = {
       if (e.target.closest("#iChange")) openStopPicker();
       else if (e.target.closest("#iNear")) locate(true);
       else if (e.target.closest("#iMap")) { go("mapa"); if (state.myStop) focusStop(state.myStop); }
+      else if (e.target.closest("#iLate")) openLate({ stop: state.myStop });
     };
     $("#iLines").onclick = e => {
       const card = e.target.closest(".lc"); if (!card) return;
@@ -814,31 +928,33 @@ const Inicio = {
         const val = h.eta < 1 ? '<b class="now">CHEGANDO</b>' : h.eta >= 60 ? `<div><b style="font-size:22px">${fmt(h.at)}</b></div>` : `<div><b>${Math.floor(h.eta)}</b><span>MIN</span></div>`;
         hero = `<div class="hero"><div class="ring${h.live ? " lv" : ""}" style="--c:${cv(h.line.color)}"><svg viewBox="0 0 92 92" aria-hidden="true"><circle class="bgc" cx="46" cy="46" r="40"/><circle class="fgc" cx="46" cy="46" r="40" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>
           <div class="v">${val}</div></div>
-          <div class="info"><div class="eyebrow">${h.live ? "Próximo · GPS ao vivo" : "Próximo · pela tabela"}</div><div class="dest"><span class="chip" style="--c:${cv(h.line.color)}">${esc(h.line.code)}</span>→ ${esc(h.pat.dest)}</div>
+          <div class="info"><div class="eyebrow">${h.live ? "Próximo · GPS ao vivo" : D.simLines ? "Próximo · estimado (simulado)" : "Próximo · pela tabela"}</div><div class="dest"><span class="chip" style="--c:${cv(h.line.color)}">${esc(h.line.code)}</span>→ ${esc(h.pat.dest)}</div>
           <div class="sub">${rowSub(h)}</div></div></div>`;
         rest = rows.slice(1).map(a => rowHTML(a, now)).join("");
       } else rest = noBusHTML(state.myStop, now);
       const me = state.me ? " · " + km(dist(state.me.pos, STOPS[state.myStop].pos)) + " de você" : "";
       box = `<div class="stop-h"><div class="t"><div class="eyebrow">Sua parada${me}</div><div class="nm">${esc(stopName(state.myStop))}</div></div>
           <button class="btn-ghost" type="button" id="iChange">Trocar</button></div>${hero}<ul class="rows">${rest}</ul>
-        <div class="acts"><button class="btn grow" type="button" id="iNear">${I.pin} Mais perto</button><button class="btn pri grow" type="button" id="iMap">${I.map} Ver no mapa</button></div>`;
+        <div class="acts"><button class="btn grow late" type="button" id="iLate">${I.clock} Vou me atrasar</button><button class="btn pri grow" type="button" id="iMap">${I.map} Ver no mapa</button></div>
+        <div class="acts" style="padding-top:0"><button class="btn grow" type="button" id="iNear">${I.pin} Parada mais perto</button></div>`;
     }
     setHTML($("#iStopBox"), box);
+    setHTML($("#iSim"), LINES.length && !liveOn() ? simBan() : "");
     // faixas das linhas
     const buses = Provider.buses(now), live = liveOn();
-    $("#iLinesH").textContent = live ? "Linhas ao vivo" : "Linhas";
+    $("#iLinesH").textContent = live ? "Linhas ao vivo" : "Linhas · simulação";
     for (const card of $$("#iLines .lc")) {
       const ln = LINES.find(l => l.id === card.dataset.line); if (!ln) continue;
       const strip = card.querySelector(".strip"), bs = buses.filter(b => b.line === ln && b.pat === ln.main);
       const all = buses.filter(b => b.line === ln).length;
-      card.querySelector(".cnt").textContent = live ? (all ? all + " rodando" : "nenhum no GPS") : "horários da tabela";
+      card.querySelector(".cnt").textContent = live ? (all ? all + " rodando" : "nenhum no GPS") : (all ? all + " simulados" : "nenhum agora");
       card.querySelectorAll(".sd").forEach(d => d.classList.toggle("mine", d.dataset.stop === state.myStop));
       const mine = ln.main.stops.find(s => s.id === state.myStop);
       card.querySelector(".lbls .m").textContent = mine ? shortName(mine.id) : "";
       strip._b = strip._b || new Map(); const seen = new Set();
       for (const b of bs) {
         seen.add(b.id); let el = strip._b.get(b.id);
-        if (!el) { el = document.createElement("div"); el.className = "bz ida"; el.innerHTML = I.bus; strip.appendChild(el); strip._b.set(b.id, el); }
+        if (!el) { el = document.createElement("div"); el.className = "bz ida" + (b.sim ? " sim" : ""); el.innerHTML = I.bus; strip.appendChild(el); strip._b.set(b.id, el); }
         el.style.left = (b.f * 100).toFixed(2) + "%";
       }
       for (const [k, el] of strip._b) if (!seen.has(k)) { el.remove(); strip._b.delete(k); }
@@ -846,7 +962,7 @@ const Inicio = {
     const ev = upcoming(now).slice(0, 6);
     setHTML($("#iEv"), ev.length ? ev.map(e => evCard(e, now)).join("") : `<p class="note">${D.events ? "Nenhuma festa ou evento confirmado pelas fontes nos próximos dias." : "Carregando a agenda…"}</p>`);
     // Embaixador
-    const ic = D.intercity && D.intercity.dirs ? D.intercity : null, n = ic ? embNext(ic, "ida", now) : null;
+    const ic = intercity(), n = ic ? embNext(ic, "ida", now) : null;
     setHTML($("#iEmbBox"), ic ? `<button class="panel embt" type="button"><span class="chip" style="--c:var(--emb)">EMB</span>
       <div class="i"><div style="font-weight:700">Embaixador → Pelotas</div><div class="note">${n ? "próximo às " + fmt(n.dep) + " · " + esc(ic.dirs.ida.where) : "sem mais saídas hoje"}</div></div><div>${n ? etaHTML(n.eta, now) : ""}</div></button>` : "");
     const st = D.status ? D.status.sources : null;
@@ -862,16 +978,17 @@ const Onibus = {
     $("#v-onibus").innerHTML = `<div class="wrap">${head('<span id="oN">0</span>', "Rodando agora", '<span id="oSub"></span>')}
       <div class="chips" id="oChips" role="group" aria-label="Linha"></div><div id="oList"></div></div>`;
     $("#oChips").onclick = e => { const b = e.target.closest("[data-bl]"); if (!b) return; state.busLine = b.dataset.bl; this.update(); };
-    $("#oList").onclick = e => { const b = e.target.closest("[data-bus]"); if (b) followBus(b.dataset.bus); };
+    $("#oList").onclick = e => { const b = e.target.closest("[data-bus]"); if (b) followBus(b.dataset.bus); const m = e.target.closest("[data-emb]"); if (m) openEmbBus(m.dataset.emb); };
     this.mounted = true;
   },
   update() {
     const now = new Date(), all = Provider.buses(now);
     $("#oN").textContent = all.length;
-    $("#oSub").textContent = liveOn() ? `${all.length} ônibus no GPS · atualizado ${ago(D.live.vehicles.at)}` : "Rastreio ao vivo";
+    const live = liveOn();
+    $("#oSub").textContent = live ? `${all.length} ônibus no GPS · atualizado ${ago(D.live.vehicles.at)}` : LINES.length ? `${all.length} ônibus SIMULADOS · não é o rastreio real` : "Rastreio ao vivo";
     setHTML($("#oChips"), LINES.length ? `<button class="fc" type="button" data-bl="todas" aria-pressed="${state.busLine === "todas"}">Todas</button>` +
       LINES.map(ln => `<button class="fc" type="button" data-bl="${esc(ln.id)}" aria-pressed="${state.busLine === ln.id}" style="--c:${cv(ln.color)}"><i></i>${esc(ln.code)} ${esc(ln.name)}</button>`).join("") : "");
-    if (!liveOn()) {
+    if (!live && !LINES.length) {
       const st = D.live && D.live.vehicles ? D.live.vehicles.state : null;
       setHTML($("#oList"), waitBox("Rastreio ao vivo ainda não liberado",
         st === "erro" ? "O servidor de rastreio oficial não respondeu agora. Tentando de novo a cada 10 segundos."
@@ -881,13 +998,22 @@ const Onibus = {
     }
     const list = all.filter(b => state.busLine === "todas" || b.line.id === state.busLine)
       .sort((a, b) => a.line.code.localeCompare(b.line.code, "pt", { numeric: true }) || a.dir - b.dir || b.at - a.at);
-    setHTML($("#oList"), list.length ? `<ul class="panel bl">${list.map(b => {
+    const emb = live ? [] : EmbSim.trips(now);
+    setHTML($("#oList"), (live ? "" : simBan() + '<div style="height:10px"></div>') + (list.length ? `<ul class="panel bl">${list.map(b => {
       const w = busWhere(b, now), age = gpsAge(b);
+      if (b.sim) return `<li><button class="br" type="button" data-bus="${esc(b.id)}" style="--c:${cv(b.line.color)}"><span class="bi">${I.bus}</span>
+        <span><span class="ln">${esc(b.line.code)} ${esc(b.line.name)}</span><br><span class="dr">indo para ${esc(b.pat.dest)}</span></span>
+        <span class="car"><span class="simt">SIMULADO</span><br><b>${fmt(b.dep)}</b></span>
+        <span class="at">${esc(w.text)}${w.next && w.eta >= 1 ? ` · ${esc(shortName(w.next.id))} em ${Math.round(w.eta)} min` : ""} · posição estimada</span></button></li>`;
       return `<li><button class="br" type="button" data-bus="${esc(b.id)}" style="--c:${cv(b.line.color)}"><span class="bi">${I.bus}</span>
         <span><span class="ln">${esc(b.line.code)} ${esc(b.line.name)}</span><br><span class="dr">indo para ${esc(b.pat.dest)}</span></span>
         <span class="car">CARRO<br><b>${esc(b.car)}</b></span>
         <span class="at">${esc(w.text)}${w.next && w.eta >= 1 ? ` · ${esc(shortName(w.next.id))} em ${Math.round(w.eta)} min` : ""}${age != null ? ` · GPS há ${age < 60 ? age + " s" : Math.round(age / 60) + " min"}` : ""}</span></button></li>`; }).join("")}</ul>`
-      : '<p class="panel empty" style="padding:16px">Nenhum ônibus desta linha no GPS agora.</p>');
+      : `<p class="panel empty" style="padding:16px">${live ? "Nenhum ônibus desta linha no GPS agora." : "Nenhum ônibus desta linha rodando agora pelo horário."}</p>`)
+      + (state.busLine === "todas" && emb.length ? `<div class="month" style="margin-top:14px">Embaixador na estrada (simulado)</div><ul class="panel bl">${emb.map(e => `<li><button class="br" type="button" data-emb="${esc(e.id)}" style="--c:var(--emb)"><span class="bi">${I.bus}</span>
+        <span><span class="ln">Embaixador ${fmt(e.dep)}</span><br><span class="dr">${esc(e.from)} → ${esc(e.to)}</span></span>
+        <span class="car"><span class="simt">SIMULADO</span><br><b>${Math.round(e.f * 100)}%</b></span>
+        <span class="at">chega por volta de ${fmt(e.dep + e.dur)} · faltam ${durTxt(e.left)}</span></button></li>`).join("")}</ul>` : ""));
   },
 };
 
@@ -896,7 +1022,7 @@ const Onibus = {
    ================================================================ */
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : !matchMedia("(prefers-color-scheme: light)").matches; };
 const MapV = {
-  map: null, tiles: null, tileDark: null, routes: {}, stopMk: {}, buses: new Map(), evLayer: null, you: null, youAcc: null, follow: null, sel: null, evSig: "",
+  map: null, tiles: null, tileDark: null, routes: {}, stopMk: {}, buses: new Map(), embLine: null, evLayer: null, you: null, youAcc: null, follow: null, sel: null, evSig: "",
   mount() {
     this.mounted = true;
     if (!window.L) { $("#map").innerHTML = '<p class="empty" style="padding:120px 24px">Não consegui carregar o mapa. Verifique a internet e abra de novo.</p>'; return; }
@@ -913,6 +1039,7 @@ const MapV = {
     $("#mChips").onclick = e => {
       const b = e.target.closest(".fc"); if (!b) return;
       if (b.dataset.k === "ev") { state.showEv = !state.showEv; store.set("showEv", state.showEv); }
+      else if (b.dataset.k === "emb") { state.showEmb = !state.showEmb; store.set("showEmb", state.showEmb); }
       else { state.filter[b.dataset.k] = state.filter[b.dataset.k] === false; store.set("filter", state.filter); }
       this.applyFilter(); this.update();
     };
@@ -973,9 +1100,13 @@ const MapV = {
     if (!this.map) return;
     for (const ln of LINES) { const g = this.routes[ln.id]; if (g) state.filter[ln.id] !== false ? g.addTo(this.map) : g.remove(); }
     state.showEv ? this.evLayer.addTo(this.map) : this.evLayer.remove();
+    const er = D.embLocal && D.embLocal.route;
+    if (er && !this.embLine) this.embLine = L.polyline(er.shape, { weight: 4, opacity: .8, dashArray: "2 8", lineCap: "round", interactive: false });
+    if (this.embLine) { this.embLine.setStyle({ color: tok("--emb") }); state.showEmb && intercity() ? this.embLine.addTo(this.map) : this.embLine.remove(); }
     for (const id in this.stopMk) this.stopMk[id].bringToFront();
     setHTML($("#mChips"), LINES.map(ln => `<button class="fc" type="button" data-k="${esc(ln.id)}" aria-pressed="${state.filter[ln.id] !== false}" style="--c:${cv(ln.color)}"><i></i>${esc(ln.code)}</button>`).join("") +
-      `<button class="fc" type="button" data-k="ev" aria-pressed="${state.showEv}" style="--c:var(--c-festa)"><i></i>Festas e eventos</button>`);
+      `<button class="fc" type="button" data-k="ev" aria-pressed="${state.showEv}" style="--c:var(--c-festa)"><i></i>Festas e eventos</button>` +
+      (intercity() ? `<button class="fc" type="button" data-k="emb" aria-pressed="${state.showEmb}" style="--c:var(--emb)"><i></i>Embaixador</button>` : ""));
   },
   fitAll(instant) {
     if (!this.map) return;
@@ -986,23 +1117,28 @@ const MapV = {
     if (!this.map) return;
     this.buildEvents();
     const now = new Date(), seen = new Set(); let n = 0;
-    for (const b of Provider.buses(now)) {
-      if (state.filter[b.line.id] === false) continue;
-      n++; seen.add(b.id); let mk = this.buses.get(b.id);
+    const list = Provider.buses(now).filter(b => state.filter[b.line.id] !== false);
+    if (state.showEmb && !liveOn()) for (const e of EmbSim.trips(now)) if (e.pos) list.push(e);
+    for (const b of list) {
+      if (!b.emb) n++;
+      seen.add(b.id); let mk = this.buses.get(b.id);
       if (!mk) {
-        mk = L.marker(b.pos, { zIndexOffset: 500, keyboard: false, icon: L.divIcon({ className: "bus-icon", iconSize: [34, 34], html: `<div class="bm" style="--c:${cv(b.line.color)}"><div class="hd"></div><b>${esc(b.line.code)}</b></div>` }) }).addTo(this.map);
-        mk.on("click", () => openBus(b.id));
+        const c = b.emb ? "var(--emb)" : cv(b.line.color), lbl = b.emb ? "EMB" : esc(b.line.code);
+        mk = L.marker(b.pos, { zIndexOffset: 500, keyboard: false, title: b.sim ? "SIMULADO: posição estimada, não é o GPS real" : "", icon: L.divIcon({ className: "bus-icon", iconSize: [34, 34], html: `<div class="bm${b.sim ? " sim" : ""}${b.emb ? " emb" : ""}" style="--c:${c}"><div class="hd"></div><b>${lbl}</b></div>` }) }).addTo(this.map);
+        mk.on("click", () => b.emb ? openEmbBus(b.id) : openBus(b.id));
         this.buses.set(b.id, mk);
       } else mk.setLatLng(b.pos);
       const el = mk.getElement();
       if (el) { el.querySelector(".hd").style.transform = `rotate(${(+b.hd || 0).toFixed(0)}deg)`; el.querySelector(".bm").classList.toggle("sel", this.sel === b.id); el.querySelector(".bm").classList.toggle("old", (gpsAge(b) || 0) > 90); }
     }
     for (const [k, mk] of this.buses) if (!seen.has(k)) { mk.remove(); this.buses.delete(k); }
-    $("#mCount").textContent = liveOn() ? n + " ônibus no GPS" : LINES.length ? "GPS aguardando liberação" : "Aguardando dados oficiais";
+    $("#mCount").textContent = liveOn() ? n + " ônibus no GPS" : LINES.length ? n + " ônibus SIMULADOS" : "Aguardando dados oficiais";
+    const sb = $("#mSim"), showSim = !liveOn() && (LINES.length || list.length);
+    sb.hidden = !showSim; if (showSim) setHTML(sb, `<b>SIMULADO</b><span>${D.simLines ? "Rede e horários estimados." : "Posição estimada pela tabela."} Não é o rastreador real.</span>`);
     if (this.follow) {
       const mk = this.buses.get(this.follow), sh = $(".sheet")?.offsetHeight || 0;
       if (mk) this.map.panInside(mk.getLatLng(), { paddingTopLeft: [60, 140], paddingBottomRight: [80, sh + 130], animate: true });
-      else { this.follow = null; toast("O ônibus saiu do GPS."); }
+      else { this.follow = null; toast(liveOn() ? "O ônibus saiu do GPS." : "Essa viagem simulada terminou."); }
     }
   },
   setYou() {
@@ -1035,7 +1171,7 @@ function followBus(id) {
   state.filter[b.line.id] = true; store.set("filter", state.filter);
   go("mapa"); if (!MapV.map) return;
   MapV.applyFilter(); MapV.follow = id; openBus(id);
-  toast("Acompanhando o carro " + b.car + ". Arraste o mapa para parar.");
+  toast(b.sim ? "Acompanhando o ônibus SIMULADO. Arraste o mapa para parar." : "Acompanhando o carro " + b.car + ". Arraste o mapa para parar.");
 }
 
 /* ================================================================
@@ -1056,12 +1192,15 @@ function openStop(id) {
   openSheet(`<div class="eyebrow">Parada · ${linesAt(id).map(l => esc(l.code)).join(" · ")}</div><h3>${esc(stopName(id))}</h3>
     ${d != null ? `<p class="note">${km(d)} de você · uns ${walkMin(d)} min a pé</p>` : ""}
     <ul class="rows" id="shRows">${stopBody(id, now)}</ul>
-    <p class="note">${liveOn() ? "GPS = posição ao vivo do ônibus. Tabela = horário oficial." : "Horários da tabela oficial. O GPS ao vivo entra quando o rastreio for liberado."}</p>
-    <div class="sa">${id === state.myStop ? '<button class="btn grow" type="button" disabled>É a sua parada</button>' : `<button class="btn pri grow" type="button" id="shSave">${I.star} Salvar como minha parada</button>`}</div>`, state.view !== "mapa");
+    <p class="note">${liveOn() ? "GPS = posição ao vivo do ônibus. Tabela = horário oficial." : D.simLines ? "SIMULADO: horários estimados, não oficiais. Não é o rastreador real." : "Horários da tabela oficial. O GPS ao vivo entra quando o rastreio for liberado."}</p>
+    <div class="sa"><button class="btn grow late" type="button" id="shLate">${I.clock} Vou me atrasar</button>${id === state.myStop ? '<button class="btn grow" type="button" disabled>É a sua parada</button>' : `<button class="btn pri grow" type="button" id="shSave">${I.star} Salvar como minha parada</button>`}</div>`, state.view !== "mapa");
   const s = $("#shSave"); if (s) s.onclick = () => { setMyStop(id); openStop(id); };
+  $("#shLate").onclick = () => openLate({ stop: id });
 }
 const nextsHTML = ahead => ahead.length ? ahead.map(s => `<li><i></i><span>${esc(stopName(s.id))}</span><span class="m">${s.eta < 1 ? "agora" : Math.round(s.eta) + " min"}</span></li>`).join("") : '<li class="empty">Chegando no ponto final.</li>';
-function busMeta(b) { const age = gpsAge(b); return `Carro ${esc(b.car)}${age != null ? ` · GPS há ${age < 60 ? age + " s" : Math.round(age / 60) + " min"}` : ""}`; }
+function busMeta(b) {
+  if (b.sim) return `<span class="simt">SIMULADO</span> saída das ${fmt(b.dep)} · posição estimada, não é o GPS real`;
+  const age = gpsAge(b); return `Carro ${esc(b.car)}${age != null ? ` · GPS há ${age < 60 ? age + " s" : Math.round(age / 60) + " min"}` : ""}`; }
 function openBus(id) {
   const now = new Date(), b = Provider.buses(now).find(x => x.id === id); if (!b) return;
   sheetKind = "bus"; sheetId = id; MapV.sel = id;
@@ -1070,10 +1209,96 @@ function openBus(id) {
     <h3><span class="chip" style="--c:${cv(b.line.color)}">${esc(b.line.code)}</span> ${esc(b.line.name)}</h3>
     <p class="note">Indo para <b style="color:var(--ink)">${esc(b.pat.dest)}</b> · <span id="shWhere">${esc(busWhere(b, now).text)}</span></p>
     <ul class="nexts" id="shNexts" style="--c:${cv(b.line.color)}">${nextsHTML(Live.ahead(b, +now).slice(0, 6))}</ul>
+    ${b.sim ? `<p class="note">${simNote()}</p>` : ""}
     <div class="sa"><button class="btn grow ${following ? "pri" : ""}" type="button" id="shFollow">${following ? "Acompanhando" : "Acompanhar no mapa"}</button></div>`, state.view !== "mapa");
   $("#shFollow").onclick = () => { if (state.view !== "mapa") { followBus(id); return; } MapV.follow = id; openBus(id); };
   MapV.update();
   if (MapV.map && state.view === "mapa") flyTo([b.pos], 15);
+}
+function embBusHTML(e) {
+  return `<div class="eyebrow" style="color:var(--warn)">SIMULADO · não é o rastreador real</div>
+    <h3><span class="chip" style="--c:var(--emb)">EMB</span> Embaixador das ${fmt(e.dep)}</h3>
+    <p class="note">${esc(e.from)} → <b style="color:var(--ink)">${esc(e.to)}</b>${e.n > 1 ? ` · ${e.n} ônibus neste horário` : ""}</p>
+    <div class="eroad"><div class="bar"><i style="width:${(e.f * 100).toFixed(1)}%"></i><b style="left:${(e.f * 100).toFixed(1)}%"></b></div>
+      <div class="note" style="display:flex;justify-content:space-between"><span>${fmt(e.dep)} saída</span><span>chega ~${fmt(e.dep + e.dur)}</span></div></div>
+    <p class="note">Faltam uns ${durTxt(e.left)}. A posição é calculada pelo horário de saída e pela duração da viagem informados pela empresa: trânsito e paradas no caminho não entram na conta.</p>`;
+}
+function openEmbBus(id) {
+  const e = EmbSim.trips(new Date()).find(x => x.id === id); if (!e) { toast("Essa viagem já terminou."); return; }
+  sheetKind = "emb"; sheetId = id;
+  openSheet(`<div id="shEmb">${embBusHTML(e)}</div><div class="sa"><button class="btn grow" type="button" id="shEmbTab">Ver horários do Embaixador</button></div>`, state.view !== "mapa");
+  $("#shEmbTab").onclick = () => go("embaixador");
+  if (MapV.map && state.view === "mapa" && e.pos) flyTo([e.pos], 12);
+}
+
+/* ---------------- Vou me atrasar ----------------
+   Quanto tempo você ainda tem para sair e pegar o ônibus: tempo de caminhada até a parada
+   (pelo seu GPS ou pelo tempo que você informar) + uma folga, contra a hora prevista do ônibus. */
+const late = Object.assign({ mode: "gps", walk: 8, margin: 2 }, store.get("late", {}));
+const saveLate = () => store.set("late", { mode: late.mode, walk: late.walk, margin: late.margin });
+let lateTarget = null;
+function lateTargetInfo(tg, now) {
+  if (tg.stop) {
+    if (!STOPS[tg.stop]) return null;
+    const rows = Provider.arrivals(tg.stop, now, 240).map(a => ({ eta: a.eta, chip: `<span class="chip" style="--c:${cv(a.line.color)}">${esc(a.line.code)}</span>`,
+      what: `→ ${esc(a.pat.dest)}`, sub: a.live ? '<span class="gps">GPS</span> ao vivo' : D.simLines ? '<span class="simt">SIMULADO</span> estimado' : "tabela oficial" }));
+    return { name: stopName(tg.stop), pos: STOPS[tg.stop].pos, rows };
+  }
+  const ic = intercity(); if (!ic) return null;
+  const t = nowMin(now), pt = D.embLocal && D.embLocal.route && D.embLocal.route.points[embPts[tg.emb]];
+  const rows = [...embList(ic, tg.emb, dayKey(now)), ...embList(ic, tg.emb, dayKey(addDays(now, 1))).map(x => ({ ...x, dep: x.dep + 1440 }))]
+    .filter(x => x.dep >= t - 15).map(x => ({ eta: x.dep - t, chip: '<span class="chip" style="--c:var(--emb)">EMB</span>', what: `${fmt(x.dep)} → ${esc(ic.dirs[tg.emb].to || "")}`, sub: "horário oficial" }));
+  return { name: ic.dirs[tg.emb].where, pos: pt ? pt.pos : null, rows };
+}
+function lateWalk(info) {
+  if (late.mode === "gps" && state.me && info.pos) {
+    const d = dist(state.me.pos, info.pos);
+    if (d <= 8) return { min: Math.max(1, Math.ceil(d * 1.3 / 4.8 * 60)), how: `${km(d)} em linha reta, uns ${km(d * 1.3)} pelas ruas, a 4,8 km/h` };
+  }
+  return { min: late.walk, how: late.mode === "gps" ? (state.me ? "você está longe daqui; usando o tempo que você informou" : "sem GPS agora; usando o tempo que você informou") : "tempo que você informou" };
+}
+const mmss = m => { const s = Math.max(0, Math.floor(m * 60)); return Math.floor(s / 60) + ":" + pad(s % 60); };
+function lateCtlHTML() {
+  return `<div class="seg" role="group" aria-label="Tempo até a parada"><button type="button" data-lm="gps" aria-pressed="${late.mode === "gps"}">Pelo meu GPS</button><button type="button" data-lm="manual" aria-pressed="${late.mode === "manual"}">Eu digo o tempo</button></div>
+    <div class="stp"><span>Tempo de casa até a parada</span><span style="display:flex;gap:8px;align-items:center"><button type="button" data-ls="walk" data-d="-1" aria-label="Menos 1 minuto">−</button><span class="v">${late.walk} min</span><button type="button" data-ls="walk" data-d="1" aria-label="Mais 1 minuto">+</button></span></div>
+    <div class="stp"><span>Folga de segurança</span><span style="display:flex;gap:8px;align-items:center"><button type="button" data-ls="margin" data-d="-1" aria-label="Menos 1 minuto">−</button><span class="v">${late.margin} min</span><button type="button" data-ls="margin" data-d="1" aria-label="Mais 1 minuto">+</button></span></div>`;
+}
+function lateBody(now) {
+  const info = lateTargetInfo(lateTarget, now);
+  if (!info) return '<p class="note">Sem horários para esta parada agora.</p>';
+  const w = lateWalk(info), need = w.min + late.margin;
+  const all = info.rows.map(r => {
+    const leave = r.eta - need;
+    const st = leave >= 1 ? { c: leave <= 5 ? "warn" : "ok", t: `saia em ${Math.floor(leave)} min`, s: `até ${fmt(nowMin(now) + leave)}` }
+      : leave >= 0 ? { c: "warn", t: "saia agora", s: "sem perder tempo" }
+      : leave >= -late.margin ? { c: "bad", t: "corre!", s: "só sem a folga" }
+      : { c: "bad", t: "não dá mais", s: r.eta < 0 ? "já passou" : "a pé não chega", gone: true };
+    return { ...r, leave, st };
+  });
+  // os 2 últimos que já não dá + os 6 primeiros que ainda dá tempo
+  const ok = all.filter(r => !r.st.gone), rows = [...all.filter(r => r.st.gone).slice(-2), ...ok.slice(0, 6)];
+  const best = rows.find(r => r.leave >= -late.margin);
+  const big = best ? (best.leave >= 0
+      ? `<div class="lt-big ${best.leave <= 5 ? "warn" : "ok"}"><div class="eyebrow">Você ainda tem</div><div class="n">${mmss(best.leave)}</div><div class="note">para sair e pegar o ${best.chip} ${best.what} · sai até ${fmt(nowMin(now) + best.leave)}</div></div>`
+      : `<div class="lt-big bad"><div class="eyebrow">Atrasado</div><div class="n">CORRE!</div><div class="note">Só pega o ${best.chip} ${best.what} saindo agora e sem folga.</div></div>`)
+    : `<div class="lt-big bad"><div class="eyebrow">Não dá mais</div><div class="n">—</div><div class="note">Nenhum ônibus das próximas 4 horas dá tempo a pé.</div></div>`;
+  return `${big}<p class="note">Caminhada: <b style="color:var(--ink)">${w.min} min</b> (${esc(w.how)}) + folga ${late.margin} min.</p>
+    <ul class="lt-rows">${rows.map(r => `<li class="${r.st.gone ? "gone" : ""}">${r.chip}<div><div>${r.what}</div><div class="note">${r.sub} · ${r.eta < 1 ? "agora" : r.eta >= 60 ? "às " + fmt(nowMin(now) + r.eta) : "em " + Math.floor(r.eta) + " min"}</div></div>
+      <div class="st ${r.st.c}">${r.st.t}<br><span class="note">${r.st.s}</span></div></li>`).join("")}</ul>
+    ${(!lateTarget.stop || !liveOn()) ? `<p class="note">${lateTarget.stop ? simNote() : "Horários oficiais do Embaixador; a hora real de passagem pode variar."} Na dúvida, saia antes.</p>` : ""}`;
+}
+function openLate(tg) {
+  if (!tg || (tg.stop && !STOPS[tg.stop])) return;
+  lateTarget = tg; sheetKind = "late"; sheetId = null;
+  if (late.mode === "gps" && !state.me) locate(false);
+  const info = lateTargetInfo(tg, new Date());
+  openSheet(`<div class="eyebrow">Vou me atrasar</div><h3>${esc(info ? info.name : "")}</h3><div class="lt-ctl" id="ltCtl">${lateCtlHTML()}</div><div id="ltBody">${lateBody(new Date())}</div>`, true);
+  $("#ltCtl").onclick = e => {
+    const m = e.target.closest("[data-lm]"), s = e.target.closest("[data-ls]");
+    if (m) { late.mode = m.dataset.lm; if (late.mode === "gps" && !state.me) locate(false); }
+    if (s) { const k = s.dataset.ls; late[k] = Math.max(k === "walk" ? 1 : 0, Math.min(k === "walk" ? 90 : 15, late[k] + +s.dataset.d)); if (k === "walk" && late.mode === "gps" && !state.me) late.mode = "manual"; }
+    if (m || s) { saveLate(); setHTML($("#ltCtl"), lateCtlHTML()); setHTML($("#ltBody"), lateBody(new Date())); }
+  };
 }
 const findEvent = id => ((D.events && D.events.items) || []).find(x => x.id === id);
 function openEvent(id) {
@@ -1219,7 +1444,7 @@ const Cidade = {
 /* ================================================================
    EMBAIXADOR
    ================================================================ */
-function embNext(ic, dir, now) { const t = nowMin(now), list = (ic.dirs[dir][dayKey(now)] || []).map(hm), dep = list.find(d => d >= t - 0.5); return dep == null ? null : { dep, eta: dep - t }; }
+function embNext(ic, dir, now) { const t = nowMin(now), x = embList(ic, dir, dayKey(now)).find(d => d.dep >= t - 0.5); return x ? { dep: x.dep, eta: x.dep - t } : null; }
 const durTxt = m => { m = Math.floor(m); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + pad(m % 60); };
 const Emb = {
   mount() {
@@ -1227,24 +1452,34 @@ const Emb = {
     $("#eWrap").onclick = e => {
       const d = e.target.closest("[data-dir]"); if (d) { state.embDir = d.dataset.dir; store.set("embDir", state.embDir); this.update(); }
       const y = e.target.closest("[data-day]"); if (y) { state.embDay = y.dataset.day; this.update(); }
+      const r = e.target.closest("[data-emb]"); if (r) openEmbBus(r.dataset.emb);
+      if (e.target.closest("#eLate")) openLate({ emb: state.embDir });
+      if (e.target.closest("#eMap")) { state.showEmb = true; store.set("showEmb", true); go("mapa"); if (MapV.map) { MapV.applyFilter(); MapV.update(); const er = D.embLocal && D.embLocal.route; if (er) flyTo(er.shape, 12); } }
     };
     this.mounted = true;
   },
   update() {
-    const ic = D.intercity && D.intercity.dirs ? D.intercity : null;
+    const ic = intercity();
     const top = head("EMB", "Embaixador", ic ? `Rio Grande ⇄ Pelotas · cerca de ${ic.duration} min` : "Rio Grande ⇄ Pelotas", "background:var(--emb);color:#fff;font-size:13px");
     if (!ic) { setHTML($("#eWrap"), top + waitBox("Horários oficiais ainda não cadastrados", D.online === false ? "Sem conexão com o servidor do app agora." : "Os horários do Embaixador entram aqui pelo painel, sempre com o link da fonte oficial. Até lá, confirme na rodoviária ou com a empresa.")); return; }
-    const now = new Date(), today = dayKey(now), day = state.embDay || today, R = ic.dirs[state.embDir], list = (R[day] || []).map(hm), t = nowMin(now);
+    const now = new Date(), today = dayKey(now), day = state.embDay || today, R = ic.dirs[state.embDir], all = embList(ic, state.embDir, day), list = all.map(x => x.dep), t = nowMin(now);
     const isToday = day === today, nxt = isToday ? list.find(d => d >= t - 0.5) : null;
-    const tom = (ic.dirs[state.embDir][dayKey(addDays(now, 1))] || [])[0];
+    const tom0 = embList(ic, state.embDir, dayKey(addDays(now, 1)))[0], tom = tom0 ? fmt(tom0.dep) : null;
+    const road = EmbSim.trips(now).filter(e => e.dir === state.embDir);
+    const when = ic.checkedAt || ic.updatedAt;
     setHTML($("#eWrap"), top + `<div class="seg" role="group" aria-label="Sentido"><button type="button" data-dir="ida" aria-pressed="${state.embDir === "ida"}">Rio Grande → Pelotas</button><button type="button" data-dir="volta" aria-pressed="${state.embDir === "volta"}">Pelotas → Rio Grande</button></div>
       <div class="panel board">${isToday ? (nxt != null
         ? `<div><div class="eyebrow">Próximo · ${esc(R.where)}</div><div class="big">${fmt(nxt)}</div></div><div class="in">${nxt - t < 1 ? "SAINDO" : "EM " + durTxt(nxt - t).toUpperCase()}</div>`
         : `<div><div class="eyebrow">Hoje</div><div style="font-size:18px;font-weight:600">Sem mais saídas hoje.</div></div><div class="in">${tom ? "AMANHÃ " + tom : ""}</div>`)
         : `<div><div class="eyebrow">${DAYNAMES[day]} · ${esc(R.where)}</div><div style="font-size:18px;font-weight:600">${list.length ? `${list.length} saídas, de ${fmt(list[0])} a ${fmt(list[list.length - 1])}` : "Sem saídas"}</div></div>`}</div>
+      <div class="acts" style="padding:0"><button class="btn grow late" type="button" id="eLate">${I.clock} Vou me atrasar</button><button class="btn grow" type="button" id="eMap">${I.map} Ver no mapa</button></div>
+      <div class="month">Na estrada agora <span class="simt">SIMULADO</span></div>
+      <div class="panel eroad">${road.length ? road.map(e => `<button type="button" class="r link" data-emb="${esc(e.id)}" style="text-align:left;color:var(--ink)"><div style="display:flex;justify-content:space-between;gap:8px"><b>Saída ${fmt(e.dep)}${e.n > 1 ? ` · ${e.n} ônibus` : ""}</b><span class="note">chega ~${fmt(e.dep + e.dur)}</span></div>
+        <div class="bar"><i style="width:${(e.f * 100).toFixed(1)}%"></i><b style="left:${(e.f * 100).toFixed(1)}%"></b></div></button>`).join("") : '<p class="note" style="margin:0">Nenhum Embaixador na estrada agora neste sentido.</p>'}
+        <p class="note" style="margin:0">Posição calculada pelo horário de saída e pela duração da viagem. Não é o rastreador real.</p></div>
       <div class="chips" role="group" aria-label="Dia">${["u", "s", "d"].map(k => `<button class="fc" type="button" data-day="${k}" aria-pressed="${k === day}">${DAYNAMES[k]}${k === today ? " · hoje" : ""}</button>`).join("")}</div>
-      <div class="times">${list.map(d => `<div class="time${isToday && d < t - 0.5 ? " past" : ""}${d === nxt ? " next" : ""}">${fmt(d)}</div>`).join("")}</div>
-      <p class="note">Fonte: ${extA(ic.sourceUrl, "horário oficial", "link")} · conferido ${ago(ic.updatedAt)}.</p>`);
+      <div class="times">${all.map(x => `<div class="time${isToday && x.dep < t - 0.5 ? " past" : ""}${x.dep === nxt ? " next" : ""}" title="${x.dur} min de viagem">${fmt(x.dep)}${x.n > 1 ? `<small style="display:block;font-size:10px">${x.n} ônibus</small>` : ""}</div>`).join("")}</div>
+      <p class="note">Fonte: ${extA(ic.sourceUrl, esc(ic.sourceName || "horário oficial"), "link")}${when ? ` · conferido em ${new Date(when).toLocaleDateString("pt-BR")}` : ""}. Viagem de uns ${all[0] ? all[0].dur : ic.duration} min. Confira na rodoviária em feriados.</p>`);
   },
 };
 
@@ -1280,6 +1515,8 @@ setInterval(() => {
   VIEWS[state.view].update();
   const now = new Date();
   if (sheetKind === "stop") setHTML($("#shRows"), stopBody(sheetId, now));
+  if (sheetKind === "late") setHTML($("#ltBody"), lateBody(now));
+  if (sheetKind === "emb") { const e = EmbSim.trips(now).find(x => x.id === sheetId); if (e) setHTML($("#shEmb"), embBusHTML(e)); }
   if (sheetKind === "bus") {
     const b = Provider.buses(now).find(x => x.id === sheetId);
     if (b) { setHTML($("#shNexts"), nextsHTML(Live.ahead(b, +now).slice(0, 6))); const w = $("#shWhere"); if (w) w.textContent = busWhere(b, now).text; setHTML($("#shMeta"), busMeta(b)); }
@@ -1291,5 +1528,5 @@ setInterval(() => { if (!document.hidden) loadCity(); }, 5 * 60e3);
 setInterval(() => { if (!document.hidden) loadBundle(); }, 6 * 3600e3);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadLive(); if (Date.now() - (D._cityAt || 0) > 60e3) { D._cityAt = Date.now(); loadCity(); } } });
 go(location.hash.slice(1) || "inicio", true);
-loadBundle().then(loadLive); loadCity();
+loadLocal().then(() => { if (state.view === "mapa") MapV.applyFilter(); return loadBundle(); }).then(loadLive); loadCity();
 </script>
