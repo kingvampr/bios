@@ -1,33 +1,59 @@
-# Rio Grande com você — app de ônibus de Rio Grande (protótipo)
+# Rio Grande com você
 
-Protótipo de um app melhor para acompanhar os ônibus de Rio Grande (RS).
+App de ônibus e agenda da cidade de Rio Grande (RS). Ele **só mostra dados de fontes reais**. Quando uma fonte ainda não foi liberada, a tela avisa que está aguardando. Nenhum dado é de exemplo.
 
-- **Agora**: abre direto na sua parada, com os próximos ônibus e os minutos que faltam. Embaixo, cada linha aparece como uma faixa com os ônibus andando (▲ ida, ▼ volta). Tocar numa bolinha da faixa troca a sua parada.
-- **Mapa**: linhas, paradas e ônibus. O botão "Perto de mim" acha a parada mais próxima pelo GPS e centraliza o mapa nela e em você.
-- **Ônibus**: lista de todos os ônibus rodando agora (linha, para onde vai, entre quais paradas, carro). Tocar num deles abre o mapa acompanhando o ônibus.
-- **Cidade**: eventos e festas (com "como chegar de ônibus" até cada um) e avisos da prefeitura sobre as linhas. Dados em `EVENTOS` e `AVISOS` no `app.html`.
-- **Embaixador**: horários Rio Grande ⇄ Pelotas, com contagem até a próxima saída.
+```
+ fontes oficiais ──► server/ (Node, sem dependências) ──► /v1/*.json ──► app (APK / PWA)
+```
 
-## Importante
-Linhas, paradas, horários e a posição dos ônibus são **dados de exemplo / simulação**.
-Para virar app de verdade, precisa:
-1. Trocar `STOPS`, `LINES` e `EMB` (no início do `<script>` em `app.html`) pelos dados oficiais.
-2. Trocar `Provider.buses` e `Provider.arrivals` por chamadas à API de GPS dos ônibus (precisa de autorização da prefeitura/operadora).
+## O app (`app.html` → `dist/` → APK)
+- **Início**: sua parada, com os próximos ônibus. "GPS" indica posição ao vivo, com atraso ou adiantamento; "tabela" indica horário oficial. Abaixo, as faixas das linhas com os ônibus andando.
+- **Ônibus**: todos os ônibus no GPS, com linha, destino, carro, entre quais paradas está e há quantos segundos chegou a última posição.
+- **Mapa**: trajetos e paradas vindos do GTFS, ônibus ao vivo e opção de acompanhar um carro. Entre duas leituras de GPS, o ônibus anda pelo trajeto na velocidade medida (por no máximo 25 s). Posições com mais de 5 min não aparecem.
+- **Cidade**:
+  - Agenda: festas com data confirmada, cada uma com a fonte e o link.
+  - Casas: casas de festa, qual ônibus pegar e a agenda de cada uma.
+  - Prefeitura: notícias, avisos e eventos tirados do site oficial.
+- **Embaixador**: horários Rio Grande ⇄ Pelotas cadastrados no painel, com o link da fonte.
+- **Fontes e atualização**: abre pelo relógio ou pelo botão no Início. Mostra o estado de cada fonte e quando foi lida pela última vez.
 
-## Rodar
-- `app.html` é o código-fonte.
-- `./build.sh` gera `dist/` (versão instalável no celular). Publique `dist/` em qualquer hospedagem com HTTPS (ex.: GitHub Pages) e use "Adicionar à tela inicial".
+## O servidor (`server/`)
+| Fonte | Como entra | Variáveis |
+|---|---|---|
+| Linhas, paradas e horários | GTFS oficial (zip) | `GTFS_URL` |
+| Ônibus ao vivo | GTFS-Realtime (VehiclePositions e TripUpdates) | `GTFS_RT_VEHICLES_URL`, `GTFS_RT_TRIPS_URL`, `GTFS_RT_AUTH_HEADER`, `GTFS_RT_AUTH_VALUE` |
+| Notícias, avisos e eventos da prefeitura | Site riogrande.rs.gov.br, a cada 15 min | (nenhuma) |
+| Festas no Instagram das casas | Instagram Graph API · Business Discovery, a cada 30 min | `IG_USER_ID`, `IG_TOKEN` + `instagram` em `venues.json` |
+| Festas no Sympla | API oficial do Sympla, com o token de cada produtor | `SYMPLA_TOKENS` (`casa:token,casa:token`) |
+| Cheers e outras | Cadastro no painel `/admin`, com o link obrigatório | `ADMIN_TOKEN` |
+| Horários do Embaixador | Painel `/admin`, com o link obrigatório | `ADMIN_TOKEN` |
 
-## APK (Android)
-`RioGrandeComVoce.apk` é a versão de teste (debug) para instalar direto no celular.
-Para gerar de novo: `./build.sh && cd apk && npm install && npm run sync && cd android && ./gradlew assembleDebug`
-(precisa do Android SDK; o APK sai em `apk/android/app/build/outputs/apk/debug/`).
+Rotas: `/v1/status`, `/v1/bundle`, `/v1/live`, `/v1/vehicles`, `/v1/news`, `/v1/events`, `/v1/intercity` e `/admin`. O servidor também entrega o app em `/`.
 
-## Visual e desempenho
-- Visual de HUD (tema escuro por padrão, tema claro automático pelo celular).
-- Sem framework: HTML + JS puro (~88 KB) + Leaflet (~147 KB). O app inteiro tem ~3,9 MB.
-- Cada tela é montada uma vez e depois só atualiza o que muda (≈0,1 ms por atualização).
-- Mapa base: OpenStreetMap, sem chave. No tema escuro o próprio app escurece o mapa por CSS. Com muitos usuários, a política do OpenStreetMap pede um servidor de mapa próprio ou contratado; aí é só trocar a URL em `MapV.restyle()`.
-- Notícias da prefeitura: o app lê `riogrande.rs.gov.br` (página inicial e /noticias), pega os links de notícia e separa o que é evento (festa, show, feira, Natal, Carnaval…) e o que é aviso (trânsito, obras, ônibus, Defesa Civil). No APK a leitura sai pelo Android (CapacitorHttp), então não sofre bloqueio de CORS; no navegador fica o que estava salvo.
-- Linhas: C1 Cassino, F2 FURG, 13 Parque Marinha, 18 Cohab IV/Santa Rosa/Águeda e 30 Junção. Paradas em posições reais (OpenStreetMap) e trajetos pelas ruas (OSRM); itinerário e horários aproximados até chegarem os oficiais.
-- Aba Festas: Gold Lounge, Lambe, Salento e Orla, com linha de ônibus e parada mais perto, e atalhos para Cheers, Sympla e Instagram (nenhum deles libera a agenda para outros apps).
+### Rodar
+```
+./build.sh                           # gera dist/
+cd server && cp .env.example .env    # preencha
+set -a; . ./.env; set +a; node server.js
+node --test test/*.test.js           # 74 testes
+```
+Para colocar no ar, use Docker (`docker build -f server/Dockerfile -t rgcv .` dentro de `app/`) em servidor no Brasil, por exemplo na região São Paulo (gru). O site da prefeitura costuma recusar acesso de fora do país.
+
+### APK apontando para o servidor
+```
+API_URL=https://seu-servidor ./build.sh && cd apk && npm run sync && cd android && ./gradlew assembleDebug
+```
+Sem `API_URL`, o APK funciona do mesmo jeito: lê as notícias direto do site da prefeitura e mostra "aguardando" nas outras fontes.
+
+## O que falta para lançar
+1. **GTFS e GTFS-Realtime**: pedidos à prefeitura pela LAI. A Mobilibus (app Cartão Rio Grande, `br.mobilibus.cartaorg`) é quem tem o GPS. Peça os links do feed e a chave de acesso.
+2. **Instagram**:
+   - Uma conta Instagram Profissional ligada a uma Página do Facebook.
+   - Um app na Meta com `instagram_basic` e `pages_show_list`.
+   - O token de longa duração, renovado a cada 60 dias.
+   - Os @ das casas em `venues.json`. As contas das casas precisam ser Profissionais e públicas.
+3. **Sympla**: cada casa gera um token no painel do Sympla, que entra em `SYMPLA_TOKENS`.
+4. **Cheers**: não tem API pública. Até haver parceria, os links das festas entram pelo painel.
+5. **Mapa**: com muitos usuários, contratar um serviço de mapa. É só trocar a URL em `MapV.restyle()`.
+
+As casas em `venues.json` só têm endereços com fonte pública. A fonte de cada endereço está no campo `sources`.

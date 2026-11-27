@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel · Rio Grande com você</title>
+<style>
+  :root { --bg: #f4f6fa; --panel: #fff; --ink: #0b1424; --muted: #5a6478; --line: #d9dee8; --pri: #f5c400; --bad: #c62828; --ok: #178a45; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #070b14; --panel: #101828; --ink: #eef2fa; --muted: #9aa5bb; --line: #243049; --bad: #ff6b6b; --ok: #4fd98a; } }
+  * { box-sizing: border-box; } body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  h1 { font-size: 20px; margin: 4px 0; } h2 { font-size: 16px; margin: 0 0 10px; }
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); } .g { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+  input, select, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; width: 100%; }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 10px 14px; background: var(--pri); color: #111; cursor: pointer; }
+  button.ghost { background: none; border: 1px solid var(--line); color: var(--ink); }
+  .msg { min-height: 1.4em; font-size: 14px; } .bad { color: var(--bad); } .ok { color: var(--ok); }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; } li { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+  small { color: var(--muted); } a { color: inherit; } table { width: 100%; border-collapse: collapse; font-size: 14px; } td, th { border-bottom: 1px solid var(--line); padding: 6px; text-align: left; }
+</style></head>
+<body><main>
+  <header><h1>Painel do Rio Grande com você</h1><small>Tudo que entra aqui precisa do link da fonte (Cheers, Instagram, Sympla, site oficial). O app mostra esse link para quem abrir.</small></header>
+  <section><h2>Acesso</h2><div class="g"><label>Token de administrador<input id="tok" type="password" autocomplete="off"></label></div>
+    <p class="msg" id="tokMsg"></p></section>
+  <section><h2>Fontes automáticas</h2><table id="st"><tr><td>Carregando…</td></tr></table></section>
+  <section><h2>Cadastrar festa ou evento</h2>
+    <form id="f" class="g">
+      <label>Nome da festa<input name="title" required maxlength="120"></label>
+      <label>Casa<select name="venue" id="venue"><option value="">Outro lugar</option></select></label>
+      <label>Lugar (se for outro)<input name="place"></label>
+      <label>Início<input name="start" type="datetime-local" required></label>
+      <label>Fim (opcional)<input name="end" type="datetime-local"></label>
+      <label>Link da fonte (Cheers, Instagram, Sympla…)<input name="sourceUrl" type="url" required placeholder="https://"></label>
+      <label>Imagem (link, opcional)<input name="image" type="url"></label>
+      <label style="grid-column:1/-1">Descrição (opcional)<textarea name="text" rows="3" maxlength="600"></textarea></label>
+      <div><button>Publicar no app</button></div>
+    </form><p class="msg" id="fMsg"></p>
+    <h2 style="margin-top:14px">Publicados</h2><ul id="list"></ul></section>
+  <section><h2>Horários do Embaixador (Rio Grande ⇄ Pelotas)</h2>
+    <small>Cole os horários oficiais, um por linha ou separados por vírgula. Informe de onde vieram (site da empresa, foto do quadro da rodoviária publicada, etc.).</small>
+    <form id="emb" class="g" style="margin-top:10px">
+      <label>Rio Grande → Pelotas · dia útil<textarea name="ida_u" rows="2"></textarea></label>
+      <label>Rio Grande → Pelotas · sábado<textarea name="ida_s" rows="2"></textarea></label>
+      <label>Rio Grande → Pelotas · domingo<textarea name="ida_d" rows="2"></textarea></label>
+      <label>Pelotas → Rio Grande · dia útil<textarea name="volta_u" rows="2"></textarea></label>
+      <label>Pelotas → Rio Grande · sábado<textarea name="volta_s" rows="2"></textarea></label>
+      <label>Pelotas → Rio Grande · domingo<textarea name="volta_d" rows="2"></textarea></label>
+      <label>Duração média (min)<input name="duration" type="number" min="30" max="180" value="80"></label>
+      <label>Link da fonte<input name="sourceUrl" type="url" required placeholder="https://"></label>
+      <div><button>Salvar horários</button></div>
+    </form><p class="msg" id="eMsg"></p></section>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const tok = () => $("#tok").value.trim();
+try { $("#tok").value = sessionStorage.getItem("adm") || ""; } catch {}
+$("#tok").onchange = () => { try { sessionStorage.setItem("adm", tok()); } catch {} loadList(); };
+const api = async (path, opt = {}) => {
+  const r = await fetch(path, { ...opt, headers: { "content-type": "application/json", authorization: "Bearer " + tok(), ...(opt.headers || {}) } });
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "erro " + r.status); return j;
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ago = iso => { if (!iso) return "nunca"; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? "agora" : m < 60 ? `há ${m} min` : `há ${Math.round(m / 60)} h`; };
+async function loadStatus() {
+  try {
+    const s = await (await fetch("/v1/status")).json();
+    $("#st").innerHTML = "<tr><th>Fonte</th><th>Estado</th><th>Última leitura</th><th>Itens</th></tr>" + s.sources.map(x =>
+      `<tr><td>${esc(x.label)}</td><td class="${x.state === "ok" ? "ok" : x.state === "erro" ? "bad" : ""}">${esc(x.state)}${x.error ? `<br><small>${esc(x.error)}</small>` : ""}</td><td>${ago(x.lastOk)}</td><td>${x.count ?? "–"}</td></tr>`).join("");
+  } catch (e) { $("#st").innerHTML = `<tr><td class="bad">${esc(e.message)}</td></tr>`; }
+}
+async function loadVenues() {
+  const j = await (await fetch("/v1/events")).json();
+  $("#venue").insertAdjacentHTML("beforeend", j.venues.map(v => `<option value="${esc(v.id)}">${esc(v.name)}</option>`).join(""));
+}
+async function loadList() {
+  if (!tok()) { $("#tokMsg").textContent = "Informe o token para cadastrar."; return; }
+  try {
+    const l = await api("/v1/admin/events"); $("#tokMsg").innerHTML = '<span class="ok">Acesso liberado.</span>';
+    $("#list").innerHTML = l.length ? l.sort((a, b) => a.start.localeCompare(b.start)).map(e => `<li><div><b>${esc(e.title)}</b><br><small>${new Date(e.start).toLocaleString("pt-BR")} · ${esc(e.place || e.venue || "")} · <a href="${esc(e.source.url)}" target="_blank" rel="noopener">${esc(e.source.name)}</a></small></div>
+      <button class="ghost" data-del="${esc(e.id)}">Remover</button></li>`).join("") : "<li><small>Nada cadastrado.</small></li>";
+  } catch (e) { $("#tokMsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+}
+$("#list").onclick = async e => { const b = e.target.closest("[data-del]"); if (!b) return; await api("/v1/admin/events/" + b.dataset.del, { method: "DELETE" }); loadList(); };
+const brISO = v => v ? v + ":00-03:00" : null;
+$("#f").onsubmit = async e => {
+  e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+  try {
+    await api("/v1/admin/events", { method: "POST", body: JSON.stringify({ ...d, start: brISO(d.start), end: brISO(d.end), venue: d.venue || null, place: d.place || null, image: d.image || null, text: d.text || null }) });
+    $("#fMsg").innerHTML = '<span class="ok">Publicado.</span>'; e.target.reset(); loadList();
+  } catch (err) { $("#fMsg").innerHTML = `<span class="bad">${esc(err.message)}</span>`; }
+};
+const times = s => (s || "").split(/[\s,;]+/).map(x => x.trim()).filter(x => /^\d{1,2}:\d{2}$/.test(x)).map(x => x.padStart(5, "0")).sort();
+$("#emb").onsubmit = async e => {
+  e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+  const dirs = { ida: { where: "Rodoviária de Rio Grande", u: times(d.ida_u), s: times(d.ida_s), d: times(d.ida_d) },
+                 volta: { where: "Rodoviária de Pelotas", u: times(d.volta_u), s: times(d.volta_s), d: times(d.volta_d) } };
+  try { await api("/v1/admin/intercity", { method: "PUT", body: JSON.stringify({ name: "Embaixador", duration: +d.duration, dirs, sourceUrl: d.sourceUrl }) }); $("#eMsg").innerHTML = '<span class="ok">Horários salvos.</span>'; }
+  catch (err) { $("#eMsg").innerHTML = `<span class="bad">${esc(err.message)}</span>`; }
+};
+loadStatus(); setInterval(loadStatus, 15000); loadVenues(); loadList();
+</script>
+</body></html>

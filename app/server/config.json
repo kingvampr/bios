@@ -1,0 +1,31 @@
+{
+  "port": 8787,
+  "city": "Rio Grande - RS",
+  "transit": {
+    "gtfsUrl": "env:GTFS_URL",
+    "vehiclesUrl": "env:GTFS_RT_VEHICLES_URL",
+    "tripUpdatesUrl": "env:GTFS_RT_TRIPS_URL",
+    "authHeader": "env:GTFS_RT_AUTH_HEADER",
+    "authValue": "env:GTFS_RT_AUTH_VALUE",
+    "vehiclesEverySec": 15,
+    "gtfsEveryHours": 12
+  },
+  "prefeitura": {
+    "site": "https://www.riogrande.rs.gov.br",
+    "pages": ["https://www.riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias"],
+    "everyMin": 15,
+    "articlesToRead": 20
+  },
+  "instagram": {
+    "graphVersion": "v23.0",
+    "igUserId": "env:IG_USER_ID",
+    "token": "env:IG_TOKEN",
+    "everyMin": 30,
+    "postsPerAccount": 20
+  },
+  "sympla": {
+    "tokens": "env:SYMPLA_TOKENS",
+    "everyMin": 30
+  },
+  "adminToken": "env:ADMIN_TOKEN"
+}

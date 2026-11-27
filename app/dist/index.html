@@ -250,6 +250,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cs .sa { display: flex; gap: 8px; flex-wrap: wrap; }
 .cs .sa a, .cs .sa button { text-decoration: none; color: inherit; flex: 1 1 auto; padding: 9px 12px; }
 a.btn { text-decoration: none; color: inherit; }
+.wait { padding: 16px; display: flex; flex-direction: column; gap: 6px; border-style: dashed; }
+.wait .t { font-family: var(--f-hud); font-weight: 700; font-size: 17px; }
+.wait .x { color: var(--muted); font-size: 14px; line-height: 1.45; }
+.evimg { width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; margin: 0 0 10px; display: block; background: var(--panel-2); }
+.evtx { white-space: pre-line; max-height: 160px; overflow: auto; color: var(--ink); }
+.ev .date.img { background-size: cover; background-position: center; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .8); }
+.ev .m { margin-top: 6px; display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.nw img { width: 100%; max-height: 160px; object-fit: cover; border-radius: 10px; margin-bottom: 6px; }
+.nw .x { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.kd { font-family: var(--f-hud); font-size: 11px; font-weight: 700; letter-spacing: .08em; padding: 2px 6px; border-radius: 4px; }
+.k-av { background: color-mix(in srgb, var(--warn) 22%, transparent); color: var(--warn); }
+.k-ev { background: color-mix(in srgb, var(--c-festa) 22%, transparent); color: var(--c-festa); }
+.src.s-instagram { color: #e1306c; } .src.s-sympla { color: #ff6b35; } .src.s-cheers { color: #8a5cff; } .src.s-prefeitura { color: var(--c-pref); }
+.src + span { margin-left: 6px; }
+.gps { font-family: var(--f-hud); font-size: 10px; font-weight: 700; letter-spacing: .08em; color: var(--ok); border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-right: 2px; }
+.eta.live-eta b { color: var(--ok); }
+.ring.lv .fgc { filter: drop-shadow(0 0 6px var(--c)); }
+.bm.old b { opacity: .55; }
+.fontes { display: flex; justify-content: space-between; gap: 10px; padding: 12px 14px; font-weight: 600; width: 100%; text-align: left; }
+.fontes span:last-child { color: var(--muted); font-weight: 500; font-size: 13px; }
+button.clock { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.srcl { list-style: none; padding: 0; margin: 12px 0; display: grid; gap: 10px; }
+.srcl li { display: grid; grid-template-columns: 12px 1fr; gap: 10px; align-items: start; }
+.dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; background: var(--muted); }
+.dot.d-ok { background: var(--ok); } .dot.d-erro { background: var(--bad); } .dot.d-desligada { background: var(--warn); }
+.pk-q { width: 100%; margin-top: 10px; font: inherit; color: var(--ink); background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 10px 12px; }
+.cs .h { background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; width: 100%; }
+.cs .link { text-align: left; }
+.evp.vn b { width: 30px; height: 30px; font-size: 12px; border-radius: 50%; }
 .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ap { text-decoration: none; color: inherit; padding: 12px; display: flex; flex-direction: column; gap: 4px; }
 .ap b { font-family: var(--f-hud); font-size: 15px; }
@@ -347,166 +376,68 @@ a.btn { text-decoration: none; color: inherit; }
 <script>
 "use strict";
 /* ================================================================
-   DADOS — linhas, paradas, horários, eventos e avisos.
-   ATENÇÃO: tudo aqui é EXEMPLO. Troque pelos dados oficiais.
+   RIO GRANDE COM VOCÊ
+   Todos os dados vêm do servidor (server/), que lê fontes reais:
+   GTFS e GTFS-Realtime da operadora, site da prefeitura, Instagram,
+   Sympla e cadastros feitos no painel com o link da fonte.
+   O app não inventa nada: sem fonte, a tela diz que está aguardando.
    ================================================================ */
-function every(ini, fim, passo) { const out = []; for (let t = hm(ini), e = hm(fim); t <= e; t += passo) out.push(t); return out; }
-function hm(s) { const [h, m] = s.split(":").map(Number); return h * 60 + m; }
-function fmt(min) { min = ((Math.round(min) % 1440) + 1440) % 1440; return String(Math.floor(min / 60)).padStart(2, "0") + ":" + String(min % 60).padStart(2, "0"); }
+const API = (() => { const a = "__API__"; return a.startsWith("__") ? "" : a.replace(/\/$/, ""); })();
 
-// Paradas e trajetos: posições reais (OpenStreetMap); trajeto pelas ruas calculado com OSRM. Itinerário aproximado até a prefeitura liberar o oficial.
-const STOPS = {
-  centro:    { name: "Centro · Praça Tamandaré", short: "Centro", pos: [-32.03306, -52.09988] },
-  pvargas:   { name: "Av. Presidente Vargas", short: "Pres. Vargas", pos: [-32.05104, -52.11928] },
-  juncao:    { name: "Junção · Av. Santos Dumont", short: "Junção", pos: [-32.05798, -52.13978] },
-  rodov:     { name: "Rodoviária", pos: [-32.06285, -52.15035] },
-  furg:      { name: "FURG · Carreiros", short: "FURG", pos: [-32.0705, -52.161] },
-  trevo:     { name: "Estação Trevo · Av. Itália", short: "Trevo", pos: [-32.0953, -52.1612] },
-  marinha:   { name: "Parque Marinha", short: "P. Marinha", pos: [-32.09567, -52.18192] },
-  psp:       { name: "Parque São Pedro", pos: [-32.10828, -52.17738] },
-  profilurb: { name: "Profilurb", pos: [-32.06549, -52.17378] },
-  castelo:   { name: "Castelo Branco", pos: [-32.07532, -52.17885] },
-  cohab4:    { name: "Cohab IV", short: "Cohab IV", pos: [-32.07909, -52.18442] },
-  srosa:     { name: "Santa Rosa", pos: [-32.0823, -52.193] },
-  agueda:    { name: "Cidade de Águeda", short: "Águeda", pos: [-32.08403, -52.18206] },
-  bolaxa:    { name: "Bolaxa · RS-734", pos: [-32.14947, -52.19839] },
-  cassEntr:  { name: "Cassino · Entrada", pos: [-32.1716, -52.1698] },
-  cassAv:    { name: "Cassino · Av. Rio Grande", pos: [-32.18396, -52.15934] },
-  cassPraia: { name: "Cassino · Praia", short: "Cassino", pos: [-32.18838, -52.15497] },
+/* ---------------- util ---------------- */
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("rgcv:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("rgcv:" + k, JSON.stringify(v)); return true; } catch { return false; } },
 };
-const LINES = [
-  { id: "cassino", code: "C1", color: "--l1", name: "Cassino · Pres. Vargas", duration: 60, fleetBase: 2101,
-    path: ["centro", [-32.03197,-52.0995], [-32.03213,-52.09795], [-32.03983,-52.09972], [-32.03954,-52.10173], [-32.04017,-52.10327],
-      [-32.0405,-52.10347], [-32.04242,-52.10805], [-32.04267,-52.10805], [-32.04488,-52.10623], [-32.04636,-52.10856], [-32.04846,-52.11267],
-      "pvargas", [-32.05367,-52.12582], [-32.05314,-52.12618], [-32.05466,-52.12902], [-32.05871,-52.14436], [-32.05887,-52.14446],
-      [-32.05911,-52.14422], [-32.05917,-52.14376], "juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669],
-      [-32.05871,-52.14436], [-32.05912,-52.14453], [-32.06143,-52.14742], [-32.063,-52.14859], [-32.06334,-52.15011], [-32.06279,-52.15023],
-      "rodov", [-32.06336,-52.15025], [-32.06348,-52.15105], [-32.06572,-52.15042], [-32.06627,-52.15056], [-32.06632,-52.15382],
-      [-32.07193,-52.15604], [-32.07204,-52.15718], [-32.07349,-52.15814], [-32.0728,-52.15965], "furg", [-32.0709,-52.16189], [-32.07076,-52.16198],
-      [-32.0703,-52.16112], [-32.07248,-52.15976], [-32.07295,-52.15978], [-32.07577,-52.15334], [-32.07601,-52.15322], [-32.08423,-52.15627],
-      [-32.095,-52.16155], [-32.09595,-52.16185], "trevo", [-32.09531,-52.16095], [-32.09484,-52.16144], [-32.10332,-52.16546],
-      [-32.11034,-52.17017], [-32.11852,-52.17655], [-32.12178,-52.17951], [-32.12549,-52.18219], [-32.1301,-52.18639], [-32.13261,-52.18829],
-      [-32.13618,-52.19183], [-32.14618,-52.19854], [-32.14744,-52.19872], "bolaxa", [-32.15095,-52.19814], [-32.15194,-52.19772],
-      [-32.15296,-52.19665], [-32.15714,-52.19316], [-32.16069,-52.18798], [-32.16178,-52.18688], [-32.16266,-52.18533], [-32.16654,-52.17976],
-      [-32.16766,-52.17845], [-32.16891,-52.17637], [-32.1727,-52.17216], [-32.17117,-52.17047], [-32.17169,-52.1699], "cassEntr",
-      [-32.17032,-52.16817], [-32.17008,-52.16843], [-32.16961,-52.16782], [-32.18065,-52.15553], [-32.18114,-52.15587], "cassAv",
-      [-32.18488,-52.16051], [-32.18503,-52.16031], [-32.18434,-52.15945], "cassPraia"],
-    sched: { u: every("05:20", "23:40", 20), s: every("05:40", "23:40", 30), d: every("06:00", "23:00", 40) } },
-  { id: "furg", code: "F2", color: "--l2", name: "FURG · Carreiros", duration: 25, fleetBase: 3201,
-    path: ["centro", [-32.03197,-52.0995], [-32.03213,-52.09795], [-32.03983,-52.09972], [-32.03954,-52.10173], [-32.04017,-52.10327],
-      [-32.0405,-52.10347], [-32.04242,-52.10805], [-32.04267,-52.10805], [-32.04488,-52.10623], [-32.04636,-52.10856], [-32.04846,-52.11267],
-      "pvargas", [-32.05367,-52.12582], [-32.05314,-52.12618], [-32.05466,-52.12902], [-32.05871,-52.14436], [-32.05887,-52.14446],
-      [-32.05911,-52.14422], [-32.05917,-52.14376], "juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669],
-      [-32.05871,-52.14436], [-32.05912,-52.14453], [-32.06143,-52.14742], [-32.063,-52.14859], [-32.06334,-52.15011], [-32.06279,-52.15023],
-      "rodov", [-32.06336,-52.15025], [-32.06348,-52.15105], [-32.06572,-52.15042], [-32.06627,-52.15056], [-32.06632,-52.15382],
-      [-32.07193,-52.15604], [-32.07204,-52.15718], [-32.07349,-52.15814], [-32.0728,-52.15965], "furg"],
-    sched: { u: every("06:00", "23:00", 15), s: every("06:30", "22:30", 30), d: every("07:00", "22:00", 45) } },
-  { id: "marinha", code: "13", color: "--l3", name: "Parque Marinha · P. São Pedro", duration: 40, fleetBase: 1301,
-    path: ["centro", [-32.03197,-52.0995], [-32.03213,-52.09795], [-32.03983,-52.09972], [-32.03954,-52.10173], [-32.04017,-52.10327],
-      [-32.0405,-52.10347], [-32.04242,-52.10805], [-32.04267,-52.10805], [-32.04488,-52.10623], [-32.04636,-52.10856], [-32.04846,-52.11267],
-      "pvargas", [-32.05367,-52.12582], [-32.05314,-52.12618], [-32.05466,-52.12902], [-32.05871,-52.14436], [-32.05887,-52.14446],
-      [-32.05911,-52.14422], [-32.05917,-52.14376], "juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669],
-      [-32.05871,-52.14436], [-32.05912,-52.14453], [-32.06143,-52.14742], [-32.063,-52.14859], [-32.06336,-52.15025], "rodov",
-      [-32.06279,-52.15023], [-32.06334,-52.15011], [-32.06312,-52.14888], [-32.06336,-52.14871], [-32.06665,-52.14972], [-32.0833,-52.15587],
-      [-32.095,-52.16155], [-32.09595,-52.16185], "trevo", [-32.09531,-52.16095], [-32.09484,-52.16144], [-32.10307,-52.16532],
-      [-32.10347,-52.16597], [-32.10283,-52.16837], [-32.10125,-52.17646], [-32.10101,-52.17695], [-32.10102,-52.17774], [-32.10043,-52.18044],
-      [-32.0968,-52.18409], [-32.09565,-52.18273], [-32.09599,-52.18242], [-32.09557,-52.18179], "marinha", [-32.09599,-52.18242],
-      [-32.09565,-52.18273], [-32.0958,-52.18295], [-32.09694,-52.1818], [-32.09793,-52.18153], [-32.09864,-52.18247], [-32.10049,-52.18063],
-      [-32.10089,-52.1789], [-32.10292,-52.1795], [-32.10497,-52.17882], [-32.10817,-52.1791], "psp"],
-    sched: { u: every("05:30", "23:00", 20), s: every("06:00", "23:00", 30), d: every("06:30", "22:30", 45) } },
-  { id: "cohab", code: "18", color: "--l4", name: "Cohab IV · Santa Rosa · Águeda", duration: 38, fleetBase: 1801,
-    path: ["centro", [-32.03197,-52.0995], [-32.03213,-52.09795], [-32.03983,-52.09972], [-32.03954,-52.10173], [-32.04017,-52.10327],
-      [-32.0405,-52.10347], [-32.04242,-52.10805], [-32.04267,-52.10805], [-32.04488,-52.10623], [-32.04636,-52.10856], [-32.04846,-52.11267],
-      "pvargas", [-32.05367,-52.12582], [-32.05314,-52.12618], [-32.05466,-52.12902], [-32.05871,-52.14436], [-32.05887,-52.14446],
-      [-32.05911,-52.14422], [-32.05917,-52.14376], "juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669],
-      [-32.05876,-52.14451], [-32.06326,-52.16529], [-32.06598,-52.17051], [-32.06622,-52.17125], [-32.06679,-52.1721], [-32.06522,-52.17325],
-      "profilurb", [-32.06623,-52.17514], [-32.06782,-52.17397], [-32.07006,-52.17818], [-32.0729,-52.17602], [-32.0747,-52.17931], "castelo",
-      [-32.07606,-52.1783], [-32.07851,-52.18274], [-32.07779,-52.1833], [-32.07851,-52.18433], [-32.07883,-52.18403], "cohab4",
-      [-32.08004,-52.18582], [-32.08037,-52.18552], [-32.08252,-52.18794], [-32.08045,-52.18977], [-32.08269,-52.19265], "srosa",
-      [-32.08115,-52.19403], [-32.08058,-52.19332], [-32.08214,-52.19196], [-32.08045,-52.18977], [-32.08355,-52.18706], [-32.08339,-52.1868],
-      [-32.0854,-52.18334], [-32.08421,-52.18185], "agueda"],
-    sched: { u: every("05:15", "23:15", 20), s: every("05:45", "23:00", 30), d: every("06:30", "22:30", 45) } },
-  { id: "juncao", code: "30", color: "--l5", name: "Junção · P. Marinha · P. São Pedro", duration: 30, fleetBase: 3001,
-    path: ["juncao", [-32.05711,-52.13673], [-32.05701,-52.13654], [-32.05667,-52.13669], [-32.05871,-52.14436], [-32.05912,-52.14453],
-      [-32.06143,-52.14742], [-32.063,-52.14859], [-32.06334,-52.15011], [-32.06279,-52.15023], "rodov", [-32.06336,-52.15025],
-      [-32.06348,-52.15105], [-32.06572,-52.15042], [-32.06627,-52.15056], [-32.06632,-52.15382], [-32.07193,-52.15604], [-32.07204,-52.15718],
-      [-32.07349,-52.15814], [-32.0728,-52.15965], "furg", [-32.0709,-52.16189], [-32.07076,-52.16198], [-32.0703,-52.16112], [-32.07248,-52.15976],
-      [-32.07295,-52.15978], [-32.07577,-52.15334], [-32.07601,-52.15322], [-32.08423,-52.15627], [-32.095,-52.16155], [-32.09595,-52.16185],
-      "trevo", [-32.09531,-52.16095], [-32.09484,-52.16144], [-32.10307,-52.16532], [-32.10347,-52.16597], [-32.10283,-52.16837],
-      [-32.10125,-52.17646], [-32.10101,-52.17695], [-32.10102,-52.17774], [-32.10043,-52.18044], [-32.0968,-52.18409], [-32.09565,-52.18273],
-      [-32.09599,-52.18242], [-32.09557,-52.18179], "marinha", [-32.09599,-52.18242], [-32.09565,-52.18273], [-32.0958,-52.18295],
-      [-32.09694,-52.1818], [-32.09793,-52.18153], [-32.09864,-52.18247], [-32.10049,-52.18063], [-32.10089,-52.1789], [-32.10292,-52.1795],
-      [-32.10497,-52.17882], [-32.10817,-52.1791], "psp"],
-    sched: { u: every("05:40", "22:40", 30), s: every("06:10", "22:10", 40), d: every("07:00", "22:00", 60) } },
-];
-const EMB = {
-  ida:   { where: "Rodoviária de Rio Grande",
-           u: ["05:30","06:00","06:30","07:00","07:30","08:00","09:00","10:00","11:00","12:00","12:30","13:00","14:00","15:00","16:00","17:00","17:30","18:00","18:30","19:00","20:00","21:00","22:00","23:00"],
-           s: ["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00"],
-           d: ["07:00","09:00","11:00","13:00","15:00","17:00","18:00","19:00","20:00","21:00"] },
-  volta: { where: "Rodoviária de Pelotas",
-           u: ["05:45","06:15","06:45","07:15","08:00","09:00","10:00","11:00","12:00","12:45","13:30","14:30","15:30","16:30","17:15","17:45","18:15","18:45","19:30","20:30","21:30","22:30"],
-           s: ["06:30","07:30","08:30","09:30","10:30","11:30","12:30","13:30","14:30","15:30","16:30","17:30","18:30","19:30","20:30","21:30"],
-           d: ["07:30","09:30","11:30","13:30","15:30","17:30","18:30","19:30","20:30","21:30"] },
-  duration: 70,
-};
-// Eventos: cat = festa | pref | cult | esp. Datas no formato AAAA-MM-DDTHH:MM.
-const CATS = { festa: { name: "Festas", one: "Festa", c: "--c-festa" }, pref: { name: "Prefeitura", one: "Prefeitura", c: "--c-pref" },
-               cult: { name: "Cultura", one: "Cultura", c: "--c-cult" }, esp: { name: "Esporte", one: "Esporte", c: "--c-esp" } };
-const EVENTOS = [
-  { id: "feira-mercado", cat: "cult", title: "Feira no Mercado Público", start: "2026-11-28T09:00", end: "2026-11-28T14:00",
-    place: "Mercado Público", pos: [-32.0306, -52.0958], desc: "Produtores locais, peixe fresco e artesanato." },
-  { id: "vacina", cat: "pref", title: "Mutirão de vacinação", start: "2026-11-29T08:00", end: "2026-11-29T17:00",
-    place: "Praça Tamandaré", pos: [-32.0340, -52.0985], desc: "Vacinas do calendário para todas as idades. Leve documento e carteira de vacinação." },
-  { id: "natal-luzes", cat: "festa", title: "Abertura do Natal", start: "2026-12-05T19:00", end: "2026-12-05T22:00",
-    place: "Praça Tamandaré", pos: [-32.0338, -52.0992], desc: "Acendimento das luzes de Natal e apresentações musicais." },
-  { id: "corrida", cat: "esp", title: "Corrida de Verão do Cassino", start: "2026-12-13T07:00", end: "2026-12-13T10:00",
-    place: "Av. Atlântica · Cassino", pos: [-32.1950, -52.1555], desc: "Percursos de 5 km e 10 km à beira-mar." },
-  { id: "reveillon", cat: "festa", title: "Réveillon do Cassino", start: "2026-12-31T21:00", end: "2027-01-01T02:00",
-    place: "Praia do Cassino", pos: [-32.1975, -52.1520], desc: "Virada na beira da praia, com shows e queima de fogos." },
-  { id: "iemanja", cat: "festa", title: "Festa de Iemanjá", start: "2027-02-02T08:00", end: "2027-02-02T20:00",
-    place: "Praia do Cassino", pos: [-32.1990, -52.1510], desc: "Procissão e homenagens na praia." },
-  { id: "carnaval", cat: "festa", title: "Carnaval do Cassino", start: "2027-02-06T20:00", end: "2027-02-09T23:59",
-    place: "Av. Rio Grande · Cassino", pos: [-32.1870, -52.1585], desc: "Blocos e desfiles na avenida." },
-  { id: "aniversario", cat: "pref", title: "Aniversário de Rio Grande: 290 anos", start: "2027-02-19T09:00", end: "2027-02-19T22:00",
-    place: "Centro Histórico", pos: [-32.0330, -52.0980], desc: "Programação comemorativa da fundação da cidade, em 1737." },
-];
-// Avisos: level = info | alerta | urgente. lines vazio = todas as linhas.
-const AVISOS = [
-  { id: "desvio-av-rg", level: "alerta", title: "Desvio na Av. Rio Grande", lines: ["cassino"], from: "2026-11-26T00:00", to: "2026-11-30T23:59",
-    text: "Por obras, a linha C1 não passa entre a Entrada do Cassino e a Av. Rio Grande. Embarque na parada provisória da Rua Rio Grande." },
-  { id: "fim-de-ano", level: "info", title: "Horários especiais de fim de ano", lines: [], from: "2026-11-20T00:00", to: "2027-01-02T23:59",
-    text: "De 24/12 a 01/01 as linhas rodam com horário de domingo. No dia 31/12 há saídas extras para o Cassino até 02:00." },
-];
-// Casas de festa. Endereços de páginas públicas; posição no mapa pelo OpenStreetMap (aproximada pela rua).
-// ig = perfil do Instagram (sem @) quando confirmado; sympla = termo de busca no Sympla.
-const CASAS = [
-  { id: "gold", name: "Gold Lounge", c: "--warn", kind: "Casa de festas · Cassino", addr: "Rua Dr. José Dias Jr., 226 · Cassino", pos: [-32.1716, -52.1698],
-    desc: "Festas e eventos no Cassino. Os ingressos costumam sair no Sympla.", sympla: "gold lounge" },
-  { id: "lambe", name: "Lambe", c: "--c-festa", kind: "Festa · bloco de Carnaval", addr: "Espaço Lambe · Rua Dr. Sérgio Daniel Freire, 268 · Cassino", pos: [-32.1701, -52.1656],
-    desc: "Um dos nomes mais conhecidos da festa em Rio Grande: espaço próprio e bloco no Carnaval do Cassino.", sympla: "lambe" },
-  { id: "salento", name: "Salento", c: "--c-cult", kind: "Samba e pagode · Cassino", addr: "Av. Rio Grande, 634 · Cassino", pos: [-32.1840, -52.1593],
-    desc: "Rodas de samba e pagode na avenida principal do Cassino.", sympla: "salento" },
-  { id: "orla", name: "Orla", c: "--c-pref", kind: "Pub · Centro", addr: "Pub da Orla · Rua Visconde de Mauá, 1251", pos: [-32.0374, -52.1157],
-    desc: "Pub no Centro. Tem promoção de motorista da rodada.", sympla: "orla rio grande" },
-];
-// Onde a galera descobre as festas. Nenhum deles tem acesso aberto para o app puxar a agenda sozinho,
-// então o app leva direto para a página certa (no celular abre o próprio app, se estiver instalado).
-const FESTA_APPS = [
-  { id: "cheers", name: "Cheers", sub: "Ingressos e lista das festas", url: "https://cheers.com.br/" },
-  { id: "sympla", name: "Sympla", sub: "Eventos em Rio Grande", url: "https://www.sympla.com.br/eventos/rio-grande-rs" },
-  { id: "insta", name: "Instagram", sub: "Perfil das casas", url: "https://www.instagram.com/explore/search/keyword/?q=festa%20rio%20grande%20cassino" },
-];
-// Fontes ao vivo da prefeitura. O app lê a página de notícias e separa o que é evento e o que é aviso.
-const PREF = { site: "https://www.riogrande.rs.gov.br", pages: ["https://www.riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias"] };
-const SEV = { info: { name: "INFO", c: "--you" }, alerta: { name: "ALERTA", c: "--warn" }, urgente: { name: "URGENTE", c: "--bad" } };
-const DAYNAMES = { u: "Dia útil", s: "Sábado", d: "Domingo" };
+function setHTML(el, html) { if (el && el._h !== html) { el._h = html; el.innerHTML = html; return true; } return false; }
+const pad = n => String(n).padStart(2, "0");
+function fmt(min) { min = ((Math.round(min) % 1440) + 1440) % 1440; return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
+const hm = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const nowMin = d => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+const dkey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+const dayKey = d => { const w = d.getDay(); return w === 0 ? "d" : w === 6 ? "s" : "u"; };
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
-const MESES_L = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const DAYNAMES = { u: "Dia útil", s: "Sábado", d: "Domingo" };
+const PALETTE = ["--l1", "--l2", "--l3", "--l4", "--l5"];
+const cv = c => !c ? "var(--muted)" : c.startsWith("--") ? `var(${c})` : c;
+const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const col = c => !c ? tok("--muted") : c.startsWith("--") ? tok(c) : c;
+const ago = iso => { if (!iso) return "nunca"; const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? "agora" : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`; };
+const hhmm = d => pad(d.getHours()) + ":" + pad(d.getMinutes());
+const dayDiff = (a, b) => Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+const dayLabel = (d, now) => { const k = dayDiff(now, d); return k === 0 ? "Hoje" : k === 1 ? "Amanhã" : `${SEMANA[d.getDay()]}, ${d.getDate()} ${MESES[d.getMonth()]}`; };
+const I = {
+  bus: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v12a2 2 0 0 1-1 1.7V20a1 1 0 0 1-2 0v-2H8v2a1 1 0 0 1-2 0v-2.3A2 2 0 0 1 5 16V4Zm2 2v5h10V6H7Zm1 9.5a1.2 1.2 0 1 0 0-.01Zm8 0a1.2 1.2 0 1 0 0-.01Z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7L12 3Z"/></svg>',
+  ext: "↗",
+};
+let toastT;
+function toast(msg) {
+  let el = $(".toast");
+  if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4000);
+}
+const extA = (url, label, cls = "btn") => url ? `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">${label} ${I.ext}</a>` : "";
+const SRC_NAMES = { instagram: "Instagram", sympla: "Sympla", cheers: "Cheers", prefeitura: "Prefeitura", gtfs: "Operadora", "gtfs-rt": "Rastreio oficial", link: "Link" };
+function srcTag(s, when) {
+  if (!s) return "";
+  return `<span class="src s-${esc(s.kind)}">${esc(s.kind === "instagram" ? s.name : SRC_NAMES[s.kind] || s.name)}</span>${when ? `<span>${esc(when)}</span>` : ""}`;
+}
+function head(mark, title, sub, markStyle = "") {
+  return `<header class="top"><div class="brand"><div class="mark" style="${markStyle}">${mark}</div>
+    <div><h1>${title}</h1><small>${sub}</small></div></div><button class="clock" type="button" data-fontes aria-label="Fontes e atualização"><span class="live"></span><span class="ck">--:--</span></button></header>`;
+}
+const waitBox = (title, text, extra = "") => `<div class="panel wait"><div class="t">${title}</div><div class="x">${text}</div>${extra}</div>`;
 
-/* ================================================================
-   GEOMETRIA
-   ================================================================ */
+/* ---------------- geometria ---------------- */
 const RAD = Math.PI / 180;
 function dist(a, b) {
   const dLat = (b[0] - a[0]) * RAD, dLng = (b[1] - a[1]) * RAD;
@@ -518,160 +449,315 @@ function bearing(a, b) {
   const x = Math.cos(a[0] * RAD) * Math.sin(b[0] * RAD) - Math.sin(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.cos((b[1] - a[1]) * RAD);
   return (Math.atan2(y, x) / RAD + 360) % 360;
 }
-for (const ln of LINES) {
-  ln.pts = []; ln.cum = []; ln.stops = []; let acc = 0;
-  ln.path.forEach((p, i) => {
-    const pos = typeof p === "string" ? STOPS[p].pos : p;
-    if (i) acc += dist(ln.pts[i - 1], pos);
-    ln.pts.push(pos); ln.cum.push(acc);
-    if (typeof p === "string") ln.stops.push({ id: p, at: acc });
-  });
-  ln.len = acc; ln.stops.forEach(s => s.f = s.at / acc);
-  ln.first = ln.stops[0].id; ln.last = ln.stops[ln.stops.length - 1].id;
+// projeta um ponto na polilinha: devolve distância acumulada (km) do ponto mais próximo, a partir do segmento "from"
+function project(pat, p, from = 1, to = pat.pts.length - 1) {
+  let best = { d: Infinity, at: 0, i: 1 };
+  const kx = Math.cos(p[0] * RAD);
+  for (let i = Math.max(1, from); i <= to; i++) {
+    const a = pat.pts[i - 1], b = pat.pts[i];
+    const bx = (b[1] - a[1]) * kx, by = b[0] - a[0], px = (p[1] - a[1]) * kx, py = p[0] - a[0];
+    const L2 = bx * bx + by * by, t = L2 ? Math.max(0, Math.min(1, (px * bx + py * by) / L2)) : 0;
+    const q = [a[0] + by * t, a[1] + (b[1] - a[1]) * t], d = dist(p, q);
+    if (d < best.d) best = { d, at: pat.cum[i - 1] + (pat.cum[i] - pat.cum[i - 1]) * t, i };
+  }
+  return best;
 }
-function segAt(ln, f) { const target = f * ln.len; for (let i = 1; i < ln.pts.length; i++) if (ln.cum[i] >= target) return i; return ln.pts.length - 1; }
-function posAt(ln, f) {
-  const i = segAt(ln, f), a = ln.pts[i - 1], b = ln.pts[i];
-  const k = (f * ln.len - ln.cum[i - 1]) / ((ln.cum[i] - ln.cum[i - 1]) || 1);
+function segAt(pat, at) { for (let i = 1; i < pat.pts.length; i++) if (pat.cum[i] >= at) return i; return pat.pts.length - 1; }
+function posAt(pat, at) {
+  const i = segAt(pat, at), a = pat.pts[i - 1], b = pat.pts[i];
+  const k = (at - pat.cum[i - 1]) / ((pat.cum[i] - pat.cum[i - 1]) || 1);
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 }
-const stopName = id => STOPS[id].name;
-const shortName = id => STOPS[id].short || STOPS[id].name;
-const km = v => v < 1 ? Math.round(v * 100) * 10 + " m" : v.toFixed(1).replace(".", ",") + " km";
-const linesAt = id => LINES.filter(ln => ln.stops.some(s => s.id === id));
-const nearestStop = pos => Object.keys(STOPS).reduce((b, id) => dist(pos, STOPS[id].pos) < dist(pos, STOPS[b].pos) ? id : b);
+const km = v => v < 1 ? Math.max(10, Math.round(v * 100) * 10) + " m" : v.toFixed(1).replace(".", ",") + " km";
 const walkMin = d => Math.max(1, Math.round(d / 0.075));
 
-/* ================================================================
-   FONTE DE DADOS
-   Hoje: posição ESTIMADA pela tabela (simulação).
-   Para usar o GPS real, troque só buses() e arrivals() por chamadas
-   à API oficial; as telas não mudam.
-   ================================================================ */
-const dayKey = d => { const w = d.getDay(); return w === 0 ? "d" : w === 6 ? "s" : "u"; };
-const nowMin = d => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
-const Provider = {
-  buses(now) {
-    const t = nowMin(now), k = dayKey(now), out = [];
-    for (const ln of LINES) for (const dir of ["ida", "volta"]) ln.sched[k].forEach((dep, i) => {
-      const p = (t - dep) / ln.duration;
-      if (p < 0 || p > 1) return;
-      const f = dir === "ida" ? p : 1 - p, si = segAt(ln, f);
-      let hd = bearing(ln.pts[si - 1], ln.pts[si]); if (dir === "volta") hd = (hd + 180) % 360;
-      const fleet = Math.max(2, Math.ceil(ln.duration * 2 / 15));
-      out.push({ id: ln.id + dir + dep, car: ln.fleetBase + ((i * 2 + (dir === "volta" ? 1 : 0)) % fleet), line: ln, dir, dep, f, p, hd, pos: posAt(ln, f) });
+/* ---------------- dados ---------------- */
+const D = {
+  bundle: null, live: store.get("c:live", null), news: store.get("c:news", null), events: store.get("c:events", null),
+  intercity: store.get("c:intercity", null), status: null, online: null, liveAt: 0, errors: {},
+};
+let STOPS = {}, LINES = [], TRIPIDX = new Map(), STOPLINES = new Map();
+function buildModel(b) {
+  STOPS = b ? b.stops : {}; TRIPIDX = new Map(); STOPLINES = new Map();
+  LINES = !b ? [] : b.lines.map((l, i) => {
+    const ln = { id: l.id, code: l.code, name: l.name || l.code, color: l.color || PALETTE[i % PALETTE.length], trips: l.trips || {}, pats: [] };
+    ln.pats = l.pats.map(p => {
+      const pts = p.shape && p.shape.length > 1 ? p.shape : p.stops.map(id => STOPS[id].pos);
+      const pat = { dir: p.dir, headsign: p.headsign, pts, cum: [0], stops: [], line: ln };
+      for (let k = 1; k < pts.length; k++) pat.cum.push(pat.cum[k - 1] + dist(pts[k - 1], pts[k]));
+      pat.len = pat.cum[pat.cum.length - 1] || 1;
+      let from = 1;
+      for (const id of p.stops) {
+        const pr = project(pat, STOPS[id].pos, from, Math.min(pts.length - 1, from + 400));
+        from = pr.i; pat.stops.push({ id, at: pr.at, f: pr.at / pat.len });
+      }
+      pat.dest = p.headsign || (STOPS[p.stops[p.stops.length - 1]] || {}).name || "";
+      pat.first = p.stops[0]; pat.last = p.stops[p.stops.length - 1];
+      return pat;
     });
+    // padrão principal (o de mais viagens) para a faixa da tela inicial
+    const cnt = ln.pats.map(() => 0); for (const k in ln.trips) for (const t of ln.trips[k]) cnt[t[0]]++;
+    ln.main = ln.pats[cnt.indexOf(Math.max(...cnt))] || ln.pats[0];
+    ln.pts = ln.pats.flatMap(p => p.pts);
+    for (const p of ln.pats) for (const s of p.stops) { if (!STOPLINES.has(s.id)) STOPLINES.set(s.id, new Set()); STOPLINES.get(s.id).add(ln); }
+    for (const k in ln.trips) for (const t of ln.trips[k]) if (t[3]) TRIPIDX.set(t[3], { ln, pat: ln.pats[t[0]], dep: t[1], offs: t[2], date: k });
+    return ln;
+  });
+}
+const stopName = id => (STOPS[id] || {}).name || "Parada";
+const shortName = id => stopName(id).split(" · ")[0];
+const linesAt = id => [...(STOPLINES.get(id) || [])];
+const nearestStop = pos => { let b = null, bd = Infinity; for (const id in STOPS) { const d = dist(pos, STOPS[id].pos); if (d < bd) { bd = d; b = id; } } return b; };
+
+async function getJSON(path) {
+  const r = await fetch(API + path, { cache: "no-cache" });
+  if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+async function pull(name, path, keep = true) {
+  try {
+    const j = await getJSON(path);
+    D[name] = j; D.online = true; delete D.errors[name];
+    if (keep) store.set("c:" + name, j);
+    return true;
+  } catch (e) {
+    D.errors[name] = e.status === 404 ? "sem dados" : "sem conexão";
+    if (!e.status) D.online = false;
+    return false;
+  }
+}
+async function loadBundle() {
+  const cached = await cacheGet("bundle");
+  if (cached && !D.bundle) { D.bundle = cached; buildModel(cached); refreshAll(); }
+  try {
+    const b = await getJSON("/v1/bundle"); D.online = true;
+    if (!D.bundle || D.bundle.generatedAt !== b.generatedAt) { D.bundle = b; buildModel(b); cachePut("bundle", b); remountAll(); }
+    delete D.errors.bundle;
+  } catch (e) {
+    D.errors.bundle = e.status === 404 ? "sem dados" : "sem conexão";
+    if (e.status === 404) { D.bundle = null; buildModel(null); cacheDel("bundle"); remountAll(); }
+    if (!e.status) D.online = false;
+  }
+}
+// O pacote de linhas pode passar de 1 MB: fica no Cache Storage quando existir, senão no localStorage.
+async function cacheGet(k) { try { if (window.caches) { const r = await (await caches.open("rgcv-data")).match("/_" + k); if (r) return r.json(); } } catch {} return store.get("c:" + k, null); }
+async function cachePut(k, v) { try { if (window.caches) { await (await caches.open("rgcv-data")).put("/_" + k, new Response(JSON.stringify(v))); return; } } catch {} store.set("c:" + k, v); }
+async function cacheDel(k) { try { if (window.caches) await (await caches.open("rgcv-data")).delete("/_" + k); } catch {} try { localStorage.removeItem("rgcv:c:" + k); } catch {} }
+async function loadLive() { if (await pull("live", "/v1/live", false)) { D.liveAt = Date.now(); Live.ingest(); } }
+async function loadCity() {
+  await Promise.all([pull("news", "/v1/news"), pull("events", "/v1/events"), pull("intercity", "/v1/intercity"), pull("status", "/v1/status", false)]);
+  if (D.errors.news && window.Capacitor) await Fallback.news();
+  refreshAll();
+}
+
+/* Sem servidor, o APK ainda lê as notícias direto do site da prefeitura (só título e link). */
+const Fallback = {
+  async news() {
+    const pages = ["https://www.riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias"], got = new Map();
+    for (const u of pages) {
+      try {
+        const html = await (await fetch(u, { cache: "no-store" })).text();
+        const rx = /<a\b[^>]*href\s*=\s*["']([^"']*\/noticia\/(\d+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi; let m;
+        while ((m = rx.exec(html))) {
+          let url; try { url = new URL(m[1].replace(/&amp;/g, "&"), u); } catch { continue; }
+          const title = (url.searchParams.get("titulo") || m[3].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+          if (title.length >= 12 && !got.has(m[2])) got.set(m[2], { id: m[2], title, url: url.href, date: null, kind: "noticia", source: { kind: "prefeitura", name: "Prefeitura do Rio Grande", url: url.href } });
+        }
+      } catch {}
+    }
+    if (got.size) { D.news = { at: new Date().toISOString(), state: "ok", items: [...got.values()].sort((a, b) => b.id - a.id) }; store.set("c:news", D.news); delete D.errors.news; }
+  },
+};
+
+/* ---------------- horários e ônibus ---------------- */
+// viagens que valem para "agora": as de hoje e as de ontem que passam da meia-noite
+function tripsNow(ln, now) {
+  const out = [], today = ln.trips[dkey(now)] || [], yest = ln.trips[dkey(addDays(now, -1))] || [];
+  for (const t of today) out.push({ pat: ln.pats[t[0]], dep: t[1], offs: t[2], id: t[3] });
+  for (const t of yest) if (t[1] + t[2][t[2].length - 1] >= 1440) out.push({ pat: ln.pats[t[0]], dep: t[1] - 1440, offs: t[2], id: t[3] });
+  return out;
+}
+const hasSchedule = () => LINES.some(ln => Object.keys(ln.trips).length);
+function firstTomorrow(ln, stopId, now) {
+  for (let k = 1; k <= 7; k++) {
+    const list = ln.trips[dkey(addDays(now, k))] || [];
+    for (const t of list) { const pat = ln.pats[t[0]], i = pat.stops.findIndex(s => s.id === stopId); if (i >= 0 && i < pat.stops.length - 1) return { k, at: t[1] + t[2][i] }; }
+  }
+  return null;
+}
+
+const Live = {
+  buses: new Map(), // id -> ônibus ao vivo
+  ingest() {
+    const L = D.live && D.live.vehicles;
+    if (!L || !L.vehicles) return;
+    const seen = new Set(), recv = Date.now();
+    const upd = new Map((L.updates || []).map(u => [u.tripId, u]));
+    for (const v of L.vehicles) {
+      if (v.ts && Date.now() / 1000 - v.ts > 300) continue; // posição com mais de 5 min: não mostra
+      const trip = v.tripId ? TRIPIDX.get(v.tripId) : null;
+      let ln = trip ? trip.ln : LINES.find(l => l.id === v.routeId);
+      if (!ln) continue;
+      const pos = [v.lat, v.lon];
+      let pat = trip ? trip.pat : null, pr = null;
+      if (!pat) { // sem viagem: escolhe o padrão do sentido mais próximo da posição
+        let best = null;
+        for (const p of ln.pats) { if (v.dir != null && p.dir !== v.dir) continue; const q = project(p, pos); if (!best || q.d < best.q.d) best = { p, q }; }
+        if (!best) continue; pat = best.p; pr = best.q;
+      } else pr = project(pat, pos);
+      const id = "v" + (v.vehicleId || v.id); seen.add(id);
+      const prev = this.buses.get(id);
+      let speed = v.speed != null ? v.speed * 3.6 : null; // km/h
+      if (speed == null && prev && prev.pat === pat && v.ts && prev.ts && v.ts > prev.ts) speed = Math.max(0, (pr.at - prev.at0) / ((v.ts - prev.ts) / 3600));
+      if (speed == null) speed = prev ? prev.speed : 0;
+      const b = { id, car: v.label || v.vehicleId || v.id, line: ln, pat, dir: pat.dir, at0: pr.at, off: pr.d, pos0: pos, ts: v.ts, recv,
+        speed: Math.min(60, speed || 0), bearing: v.bearing, tripId: v.tripId, trip: trip && dkeyMatches(trip) ? trip : null, upd: upd.get(v.tripId) || null, stopId: v.stopId };
+      this.buses.set(id, b);
+    }
+    for (const k of this.buses.keys()) if (!seen.has(k)) this.buses.delete(k);
+  },
+  // posição atual: anda pelo trajeto na velocidade medida por até 25 s depois do último GPS
+  list(now) {
+    const out = [];
+    for (const b of this.buses.values()) {
+      const dt = Math.min(25, Math.max(0, (now - b.recv) / 1000));
+      const at = b.off < 0.08 ? Math.min(b.pat.len, b.at0 + b.speed * dt / 3600) : b.at0;
+      const pos = b.off < 0.08 ? posAt(b.pat, at) : b.pos0, si = segAt(b.pat, at);
+      const hd = b.bearing != null ? b.bearing : bearing(b.pat.pts[si - 1], b.pat.pts[si]);
+      out.push({ ...b, at, f: at / b.pat.len, pos, hd });
+    }
     return out;
   },
+  // atraso em minutos (positivo = atrasado) quando a viagem é conhecida
+  delay(b, t) {
+    if (!b.trip) return null;
+    const offs = b.trip.offs, st = b.pat.stops;
+    let i = st.findIndex(s => s.at > b.at); if (i < 0) i = st.length - 1;
+    const a = st[Math.max(0, i - 1)], c = st[i], k = c.at > a.at ? (b.at - a.at) / (c.at - a.at) : 0;
+    const sched = b.trip.dep + offs[Math.max(0, i - 1)] + (offs[i] - offs[Math.max(0, i - 1)]) * Math.max(0, Math.min(1, k));
+    return t - sched;
+  },
+  ahead(b, now) {
+    const t = nowMin(new Date(now)), dl = this.delay(b, t), out = [];
+    for (let i = 0; i < b.pat.stops.length; i++) {
+      const s = b.pat.stops[i]; if (s.at <= b.at + 0.02) continue;
+      let eta = null;
+      const u = b.upd && b.upd.stops.find(x => x.stopId === s.id);
+      const ut = u && ((u.arr && u.arr.time) || (u.dep && u.dep.time));
+      if (ut) eta = (ut * 1000 - now) / 60000;
+      else if (b.trip && dl != null) eta = b.trip.dep + b.trip.offs[i] + dl - t;
+      else eta = (s.at - b.at) / Math.max(12, b.speed || 18) * 60;
+      out.push({ id: s.id, eta: Math.max(0, eta) });
+    }
+    return out;
+  },
+};
+function dkeyMatches(trip) { const n = new Date(); return trip.date === dkey(n) || trip.date === dkey(addDays(n, -1)); }
+const liveOn = () => D.live && D.live.vehicles && D.live.vehicles.state === "ok" && Date.now() - D.liveAt < 90e3;
+
+const Provider = {
+  buses(now) { return liveOn() ? Live.list(now) : []; },
   arrivals(stopId, now, horizon = 150) {
-    const t = nowMin(now), k = dayKey(now), out = [];
-    for (const ln of LINES) {
-      const s = ln.stops.find(x => x.id === stopId); if (!s) continue;
-      for (const dir of ["ida", "volta"]) {
-        const sf = dir === "ida" ? s.f : 1 - s.f;
-        if (sf >= 0.999) continue;
-        for (const dep of ln.sched[k]) {
-          const at = dep + sf * ln.duration, eta = at - t;
+    const t = nowMin(now), out = [], live = liveOn() ? Live.list(now) : [];
+    const liveByTrip = new Map(live.filter(b => b.tripId).map(b => [b.tripId, b]));
+    for (const ln of linesAt(stopId)) {
+      for (const tr of tripsNow(ln, now)) {
+        const st = tr.pat.stops;
+        for (let i = 0; i < st.length - 1; i++) {
+          if (st[i].id !== stopId) continue;
+          const sched = tr.dep + tr.offs[i];
+          let at = sched, bus = liveByTrip.get(tr.id) || null, liveEta = null;
+          if (bus) {
+            if (bus.at > st[i].at + 0.05) continue; // já passou
+            const a = Live.ahead(bus, +now).find(x => x.id === stopId);
+            if (a) { liveEta = a.eta; at = t + a.eta; }
+          }
+          const eta = at - t;
           if (eta < -0.5 || eta > horizon) continue;
-          const p = (t - dep) / ln.duration, running = p >= 0 && p <= 1;
-          out.push({ line: ln, dir, dep, at, eta, running, kmAway: running ? (sf - p) * ln.len : null });
+          out.push({ line: ln, pat: tr.pat, dir: tr.pat.dir, dep: tr.dep, sched, at, eta, live: !!bus && liveEta != null, bus,
+            kmAway: bus ? Math.max(0, st[i].at - bus.at) : null });
         }
       }
+    }
+    // ônibus ao vivo sem viagem conhecida também aparecem, pela distância
+    for (const b of live) {
+      if (b.tripId && TRIPIDX.has(b.tripId)) continue;
+      const s = b.pat.stops.find(x => x.id === stopId); if (!s || s.at <= b.at) continue;
+      const a = Live.ahead(b, +now).find(x => x.id === stopId); if (!a || a.eta > horizon) continue;
+      out.push({ line: b.line, pat: b.pat, dir: b.dir, dep: null, sched: null, at: t + a.eta, eta: a.eta, live: true, bus: b, kmAway: s.at - b.at });
     }
     return out.sort((a, b) => a.eta - b.eta);
   },
 };
-function busAhead(b, t) {
-  const ln = b.line, ord = b.dir === "ida" ? ln.stops : [...ln.stops].reverse(), sf = s => b.dir === "ida" ? s.f : 1 - s.f;
-  return ord.filter(s => sf(s) > b.p + 1e-6).map(s => ({ id: s.id, eta: Math.max(0, b.dep + sf(s) * ln.duration - t) }));
+function busWhere(b, now) {
+  const ah = Live.ahead(b, +now), next = ah[0];
+  const prev = [...b.pat.stops].reverse().find(s => s.at <= b.at + 0.02);
+  if (!next) return { text: "chegando no ponto final", next: null };
+  const text = next.eta < 1 ? "chegando em " + stopName(next.id) : prev && b.at - prev.at < 0.08 ? "saindo de " + stopName(prev.id)
+    : prev ? "entre " + shortName(prev.id) + " e " + shortName(next.id) : "indo para " + stopName(next.id);
+  return { text, next, eta: next.eta };
 }
-function busWhere(b, t) {
-  const ln = b.line, ord = b.dir === "ida" ? ln.stops : [...ln.stops].reverse(), sf = s => b.dir === "ida" ? s.f : 1 - s.f;
-  const i = ord.findIndex(s => sf(s) > b.p + 1e-6);
-  if (i < 0) return { text: "chegando no ponto final", next: null };
-  const next = ord[i], prev = ord[i - 1], eta = Math.max(0, b.dep + sf(next) * ln.duration - t);
-  const text = eta < 1 ? "chegando em " + stopName(next.id)
-    : prev && b.p - sf(prev) < 0.01 ? "saindo de " + stopName(prev.id)
-    : prev ? "entre " + shortName(prev.id) + " e " + shortName(next.id) : "saindo de " + stopName(next.id);
-  return { text, next, eta };
-}
-const destName = (ln, dir) => shortName(dir === "ida" ? ln.last : ln.first);
+const gpsAge = b => b.ts ? Math.max(0, Math.round(Date.now() / 1000 - b.ts)) : null;
 
-/* ================================================================
-   ESTADO
-   ================================================================ */
-const store = {
-  get(k, d) { try { const v = localStorage.getItem("rgcv:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("rgcv:" + k, JSON.stringify(v)); } catch {} },
-};
+/* ---------------- estado ---------------- */
 const state = {
-  view: null, myStop: store.get("myStop", "rodov"), me: null,
-  filter: store.get("filter", Object.fromEntries(LINES.map(l => [l.id, true]))),
-  showEv: store.get("showEv", true), busLine: "todas",
-  embDir: store.get("embDir", "ida"), embDay: null,
-  cidTab: "eventos", evCat: "todos",
+  view: null, myStop: store.get("myStop", null), me: null,
+  filter: store.get("filter", {}), showEv: store.get("showEv", true), busLine: "todas",
+  embDir: store.get("embDir", "ida"), embDay: null, cidTab: "agenda", prefKind: "todas",
 };
-if (!STOPS[state.myStop]) state.myStop = "rodov";
+const fixMyStop = () => { if (state.myStop && !STOPS[state.myStop]) state.myStop = null; if (!state.myStop && state.me && LINES.length) state.myStop = nearestStop(state.me.pos); };
 
-/* ================================================================
-   UTIL
-   ================================================================ */
-const $ = s => document.querySelector(s);
-const $$ = s => document.querySelectorAll(s);
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const cv = n => `var(${n})`;
-function setHTML(el, html) { if (el && el._h !== html) { el._h = html; el.innerHTML = html; return true; } return false; }
-const I = {
-  bus: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v12a2 2 0 0 1-1 1.7V20a1 1 0 0 1-2 0v-2H8v2a1 1 0 0 1-2 0v-2.3A2 2 0 0 1 5 16V4Zm2 2v5h10V6H7Zm1 9.5a1.2 1.2 0 1 0 0-.01Zm8 0a1.2 1.2 0 1 0 0-.01Z"/></svg>',
-  pin: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>',
-  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>',
-  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-  star: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6-4.5-4.2 6.1-.7L12 3Z"/></svg>',
-};
-let toastT;
-function toast(msg) {
-  let el = $(".toast");
-  if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
-  el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 4000);
-}
-function etaHTML(eta, now) {
-  if (eta < 1) return '<div class="eta now"><b>CHEGANDO</b></div>';
-  if (eta >= 60) return `<div class="eta"><b>${fmt(nowMin(now) + eta)}</b></div>`;
-  return `<div class="eta"><b>${Math.floor(eta)}</b><span>MIN</span></div>`;
-}
-function head(mark, title, sub, markStyle = "") {
-  return `<header class="top"><div class="brand"><div class="mark" style="${markStyle}">${mark}</div>
-    <div><h1>${title}</h1><small>${sub}</small></div></div><div class="clock"><span class="live"></span><span class="ck">--:--</span></div></header>`;
+/* ---------------- peças de tela ---------------- */
+function etaHTML(eta, now, live) {
+  const cls = live ? " live-eta" : "";
+  if (eta < 1) return `<div class="eta now${cls}"><b>CHEGANDO</b></div>`;
+  if (eta >= 60) return `<div class="eta${cls}"><b>${fmt(nowMin(now) + eta)}</b></div>`;
+  return `<div class="eta${cls}"><b>${Math.floor(eta)}</b><span>MIN</span></div>`;
 }
 function pickRows(list, limit) { const seen = {}, out = []; for (const a of list) { const k = a.line.id + a.dir; seen[k] = (seen[k] || 0) + 1; if (seen[k] <= 2) out.push(a); if (out.length >= limit) break; } return out; }
+function rowSub(a) {
+  if (a.live) {
+    const lag = a.sched != null ? Math.round(a.at - a.sched) : null;
+    return `<span class="gps">GPS</span> a ${km(Math.max(0, a.kmAway))}${lag != null && Math.abs(lag) >= 2 ? ` · ${lag > 0 ? lag + " min atrasado" : -lag + " min adiantado"}` : ""}`;
+  }
+  return `tabela · sai de ${esc(shortName(a.pat.first))} às ${fmt(a.dep)}`;
+}
 function rowHTML(a, now) {
-  const sub = a.running ? `a ${km(Math.max(0, a.kmAway))} · ${fmt(a.at)}` : `sai de ${esc(shortName(a.dir === "ida" ? a.line.first : a.line.last))} às ${fmt(a.dep)}`;
-  return `<li class="row"><span class="chip" style="--c:${cv(a.line.color)}">${a.line.code}</span>
-    <div><div class="d">→ ${esc(destName(a.line, a.dir))}</div><div class="s">${sub}</div></div>${etaHTML(a.eta, now)}</li>`;
+  return `<li class="row"><span class="chip" style="--c:${cv(a.line.color)}">${esc(a.line.code)}</span>
+    <div><div class="d">→ ${esc(a.pat.dest)}</div><div class="s">${rowSub(a)}</div></div>${etaHTML(a.eta, now, a.live)}</li>`;
 }
-function noBusHTML(stopId) {
-  const k = dayKey(new Date(Date.now() + 864e5));
-  return `<li class="empty">Sem mais ônibus hoje nesta parada.<br>${linesAt(stopId).map(ln => `${ln.code}: amanhã a partir de ${fmt(ln.sched[k][0])}`).join(" · ")}</li>`;
+function noBusHTML(stopId, now) {
+  const parts = linesAt(stopId).map(ln => { const f = firstTomorrow(ln, stopId, now); return f ? `${esc(ln.code)}: ${f.k === 1 ? "amanhã" : SEMANA[addDays(now, f.k).getDay()]} às ${fmt(f.at)}` : null; }).filter(Boolean);
+  return `<li class="empty">Sem mais ônibus hoje nesta parada.${parts.length ? "<br>" + parts.join(" · ") : ""}</li>`;
 }
-const pd = s => new Date(s);
-const hhmm = d => fmt(d.getHours() * 60 + d.getMinutes());
-const dayDiff = (a, b) => Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+const evStart = e => e.start ? new Date(e.start) : null;
 function evWhen(e, now) {
-  const s = pd(e.start), en = pd(e.end);
+  const s = evStart(e); if (!s) return "";
+  const en = e.end ? new Date(e.end) : new Date(s.getTime() + 6 * 3600e3);
   if (s <= now && now <= en) return "acontecendo agora";
-  const d = dayDiff(now, s);
-  return d === 0 ? "hoje · " + hhmm(s) : d === 1 ? "amanhã · " + hhmm(s) : d < 7 ? `em ${d} dias` : `${s.getDate()} de ${MESES[s.getMonth()]}`;
+  return dayLabel(s, now) + (e.hasTime ? " · " + hhmm(s) : "");
 }
-const upcoming = now => EVENTOS.filter(e => pd(e.end) >= now).sort((a, b) => pd(a.start) - pd(b.start));
-const SEV_ORDER = ["urgente", "alerta", "info"];
-const activeAvisos = now => AVISOS.filter(a => pd(a.from) <= now && now <= pd(a.to)).sort((a, b) => SEV_ORDER.indexOf(a.level) - SEV_ORDER.indexOf(b.level));
+const upcoming = now => ((D.events && D.events.items) || []).filter(e => e.start && new Date(e.end || new Date(new Date(e.start).getTime() + 6 * 3600e3)) >= now);
 function evCard(e, now) {
-  const s = pd(e.start);
-  return `<button type="button" class="panel ev" data-ev="${e.id}" style="--cc:${cv(CATS[e.cat].c)}">
-    <div class="date"><b>${s.getDate()}</b><span>${MESES[s.getMonth()]}</span></div>
-    <div><div class="t">${esc(e.title)}</div><div class="p">${esc(e.place)}</div>
-      <div class="w">${esc(evWhen(e, now))}<span class="tag">exemplo</span></div></div></button>`;
+  const s = evStart(e);
+  return `<button type="button" class="panel ev" data-ev="${esc(e.id)}" style="--cc:${cv(e.source.kind === "prefeitura" ? "--c-pref" : "--c-festa")}">
+    ${e.image ? `<div class="date img" style="background-image:url('${esc(e.image)}')"><b>${s.getDate()}</b><span>${MESES[s.getMonth()]}</span></div>` : `<div class="date"><b>${s.getDate()}</b><span>${MESES[s.getMonth()]}</span></div>`}
+    <div><div class="t">${esc(e.title)}</div><div class="p">${esc(e.place || "")}</div>
+      <div class="w">${esc(evWhen(e, now))}</div><div class="m">${srcTag(e.source)}</div></div></button>`;
 }
+function newsCard(n) {
+  const k = n.kind === "aviso" ? '<span class="kd k-av">AVISO</span>' : n.kind === "evento" ? '<span class="kd k-ev">EVENTO</span>' : "";
+  return `<a class="panel nw" href="${esc(n.url)}" target="_blank" rel="noopener">${n.image ? `<img src="${esc(n.image)}" alt="" loading="lazy">` : ""}
+    <div class="m">${k}${srcTag(n.source, n.date ? dayLabel(new Date(n.date), new Date()) : "")}</div>
+    <div class="t">${esc(n.title)}</div>${n.summary ? `<div class="x">${esc(n.summary)}</div>` : ""}<div class="m">Ler no site da prefeitura ${I.ext}</div></a>`;
+}
+function busTo(pos) {
+  if (!pos || !LINES.length) return null;
+  const st = nearestStop(pos), d = dist(pos, STOPS[st].pos);
+  if (d > 3) return null;
+  return { st, d, html: `${linesAt(st).map(l => `<span class="chip" style="--c:${cv(l.color)}">${esc(l.code)}</span>`).join(" ")} até ${esc(stopName(st))}${d < 0.08 ? ", fica do lado da parada" : `, depois ${km(d)} a pé (${walkMin(d)} min)`}` };
+}
+const latestAviso = () => { const items = (D.news && D.news.items) || []; return items.find(n => n.kind === "aviso" && n.date && Date.now() - new Date(n.date) < 3 * 864e5) || null; };
 
 /* ================================================================
    INÍCIO
@@ -681,77 +767,97 @@ const Inicio = {
     $("#v-inicio").innerHTML = `<div class="wrap">
       ${head("RG", "Rio Grande com você", "Ônibus, horários e a cidade")}
       <div id="iAlert"></div>
-      <section class="panel stop" aria-label="Sua parada">
-        <div class="stop-h"><div class="t"><div class="eyebrow" id="iStopLbl">Sua parada</div><div class="nm" id="iStopName"></div></div>
-          <button class="btn-ghost" type="button" id="iChange">Trocar</button></div>
-        <div id="iHero"></div>
-        <ul class="rows" id="iRows"></ul>
-        <div class="acts"><button class="btn grow" type="button" id="iNear">${I.pin} Mais perto</button>
-          <button class="btn pri grow" type="button" id="iMap">${I.map} Ver no mapa</button></div>
-      </section>
-      <section class="sec"><div class="sec-h"><h2>Linhas ao vivo</h2><div class="legend"><span>▲ IDA</span><span>▼ VOLTA</span></div></div>
+      <section class="panel stop" aria-label="Sua parada" id="iStopBox"></section>
+      <section class="sec" id="iLinesSec"><div class="sec-h"><h2 id="iLinesH">Linhas</h2><div class="legend"><span>▲ IDA</span><span>▼ VOLTA</span></div></div>
         <div class="sec" id="iLines"></div></section>
       <section class="sec"><div class="sec-h"><h2>Na cidade</h2><button class="link" type="button" id="iAllEv">Ver agenda</button></div>
         <div class="carousel" id="iEv"></div></section>
-      <button class="panel embt" type="button" id="iEmb"><span class="chip" style="--c:var(--emb)">EMB</span>
-        <div class="i"><div style="font-weight:700">Embaixador → Pelotas</div><div class="note" id="iEmbSub"></div></div><div id="iEmbEta"></div></button>
-      <p class="note">Posição dos ônibus estimada pela tabela. Linhas, horários, eventos e avisos são exemplos e serão trocados pelos oficiais.</p>
+      <div id="iEmbBox"></div>
+      <button class="panel fontes" type="button" data-fontes><span>Fontes e atualização</span><span id="iSrc"></span></button>
     </div>`;
-    $("#iChange").onclick = openStopPicker;
-    $("#iNear").onclick = () => locate(true);
-    $("#iMap").onclick = () => { go("mapa"); focusStop(state.myStop); };
-    $("#iAllEv").onclick = () => { state.cidTab = "eventos"; go("cidade"); };
-    $("#iEmb").onclick = () => go("embaixador");
-    $("#iAlert").onclick = () => { state.cidTab = "avisos"; go("cidade"); };
+    $("#iAllEv").onclick = () => { state.cidTab = "agenda"; go("cidade"); };
+    $("#iAlert").onclick = () => { state.cidTab = "prefeitura"; state.prefKind = "aviso"; go("cidade"); };
     $("#iEv").onclick = e => { const b = e.target.closest("[data-ev]"); if (b) openEvent(b.dataset.ev); };
-    $("#iLines").innerHTML = LINES.map(ln => `<div class="panel lc" data-line="${ln.id}" style="--c:${cv(ln.color)}" role="button" tabindex="0" aria-label="${esc(ln.name)}: abrir no mapa">
-      <div class="lc-top"><span class="chip" style="--c:${cv(ln.color)}">${ln.code}</span><span class="n">${esc(ln.name)}</span><span class="r"><span class="live"></span><span class="cnt"></span></span></div>
-      <div class="strip"><div class="track"></div>${ln.stops.map(s => `<button type="button" class="sd" data-stop="${s.id}" style="left:${(s.f * 100).toFixed(2)}%" aria-label="Definir ${esc(stopName(s.id))} como minha parada"></button>`).join("")}</div>
-      <div class="lbls"><span>${esc(shortName(ln.first))}</span><span class="m"></span><span>${esc(shortName(ln.last))}</span></div></div>`).join("");
-    $$("#iLines .lc").forEach(card => card.onclick = e => {
-      const dot = e.target.closest(".sd");
-      if (dot) { e.stopPropagation(); setMyStop(dot.dataset.stop); return; }
+    $("#iEmbBox").onclick = () => go("embaixador");
+    $("#iStopBox").onclick = e => {
+      if (e.target.closest("#iChange")) openStopPicker();
+      else if (e.target.closest("#iNear")) locate(true);
+      else if (e.target.closest("#iMap")) { go("mapa"); if (state.myStop) focusStop(state.myStop); }
+    };
+    $("#iLines").onclick = e => {
+      const card = e.target.closest(".lc"); if (!card) return;
+      const dot = e.target.closest(".sd"); if (dot) { setMyStop(dot.dataset.stop); return; }
       go("mapa"); focusLine(card.dataset.line);
-    });
-    this.mounted = true;
+    };
+    this.mountLines(); this.mounted = true;
+  },
+  mountLines() {
+    const box = $("#iLines"); if (!box) return;
+    box._h = null;
+    setHTML(box, LINES.map(ln => { const p = ln.main; return `<div class="panel lc" data-line="${esc(ln.id)}" style="--c:${cv(ln.color)}" role="button" tabindex="0" aria-label="${esc(ln.name)}: abrir no mapa">
+      <div class="lc-top"><span class="chip" style="--c:${cv(ln.color)}">${esc(ln.code)}</span><span class="n">${esc(ln.name)}</span><span class="r"><span class="live"></span><span class="cnt"></span></span></div>
+      <div class="strip"><div class="track"></div>${p.stops.map(s => `<button type="button" class="sd" data-stop="${esc(s.id)}" style="left:${(s.f * 100).toFixed(2)}%" aria-label="Definir ${esc(stopName(s.id))} como minha parada"></button>`).join("")}</div>
+      <div class="lbls"><span>${esc(shortName(p.first))}</span><span class="m"></span><span>${esc(shortName(p.last))}</span></div></div>`; }).join(""));
+    $("#iLinesSec").hidden = !LINES.length;
   },
   update() {
-    const now = new Date();
-    const all = activeAvisos(now), mineLines = linesAt(state.myStop).map(l => l.id);
-    const av = all.find(a => !a.lines.length || a.lines.some(l => mineLines.includes(l))) || all[0];
-    setHTML($("#iAlert"), av ? `<button type="button" class="alert" style="--sev:${cv(SEV[av.level].c)}"><span class="lv">${SEV[av.level].name}</span><span class="tx">${esc(av.title)}</span><span class="lv" style="color:var(--muted)">›</span></button>` : "");
-    $("#iStopName").textContent = stopName(state.myStop);
-    $("#iStopLbl").textContent = "Sua parada" + (state.me ? " · " + km(dist(state.me.pos, STOPS[state.myStop].pos)) + " de você" : "");
-    const rows = pickRows(Provider.arrivals(state.myStop, now), 4);
-    if (rows.length) {
-      const h = rows[0], pct = h.eta < 1 ? 1 : Math.max(0.04, 1 - Math.min(h.eta, 30) / 30), C = 2 * Math.PI * 40;
-      const val = h.eta < 1 ? '<b class="now">CHEGANDO</b>' : h.eta >= 60 ? `<div><b style="font-size:22px">${fmt(h.at)}</b></div>` : `<div><b>${Math.floor(h.eta)}</b><span>MIN</span></div>`;
-      setHTML($("#iHero"), `<div class="hero"><div class="ring" style="--c:${cv(h.line.color)}"><svg viewBox="0 0 92 92" aria-hidden="true"><circle class="bgc" cx="46" cy="46" r="40"/><circle class="fgc" cx="46" cy="46" r="40" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>
-        <div class="v">${val}</div></div>
-        <div class="info"><div class="eyebrow">Próximo ônibus</div><div class="dest"><span class="chip" style="--c:${cv(h.line.color)}">${h.line.code}</span>→ ${esc(destName(h.line, h.dir))}</div>
-        <div class="sub">${h.running ? `a ${km(Math.max(0, h.kmAway))} daqui · chega ${fmt(h.at)}` : `sai de ${esc(shortName(h.dir === "ida" ? h.line.first : h.line.last))} às ${fmt(h.dep)}`}</div></div></div>`);
-      setHTML($("#iRows"), rows.slice(1).map(a => rowHTML(a, now)).join(""));
-    } else { setHTML($("#iHero"), ""); setHTML($("#iRows"), noBusHTML(state.myStop)); }
-    const buses = Provider.buses(now);
+    const now = new Date(); fixMyStop();
+    const av = latestAviso();
+    setHTML($("#iAlert"), av ? `<button type="button" class="alert" style="--sev:var(--warn)"><span class="lv">AVISO</span><span class="tx">${esc(av.title)}</span><span class="lv" style="color:var(--muted)">›</span></button>` : "");
+    // parada
+    let box;
+    if (!LINES.length) {
+      box = waitBox("Linhas e horários oficiais", D.errors.bundle === "sem conexão" && !D.bundle
+        ? "Sem conexão com o servidor do app agora. Assim que voltar, as linhas aparecem aqui."
+        : "Aguardando a prefeitura liberar as linhas, paradas e horários oficiais (GTFS). Nada aqui é inventado: quando chegar, aparece sozinho.");
+    } else if (!state.myStop) {
+      box = `<div class="stop-h"><div class="t"><div class="eyebrow">Sua parada</div><div class="nm">Escolha a sua parada</div></div></div>
+        <div class="acts"><button class="btn grow" type="button" id="iNear">${I.pin} Mais perto de mim</button><button class="btn pri grow" type="button" id="iChange">Escolher na lista</button></div>`;
+    } else {
+      const rows = pickRows(Provider.arrivals(state.myStop, now), 4);
+      let hero = "", rest = "";
+      if (rows.length) {
+        const h = rows[0], pct = h.eta < 1 ? 1 : Math.max(0.04, 1 - Math.min(h.eta, 30) / 30), C = 2 * Math.PI * 40;
+        const val = h.eta < 1 ? '<b class="now">CHEGANDO</b>' : h.eta >= 60 ? `<div><b style="font-size:22px">${fmt(h.at)}</b></div>` : `<div><b>${Math.floor(h.eta)}</b><span>MIN</span></div>`;
+        hero = `<div class="hero"><div class="ring${h.live ? " lv" : ""}" style="--c:${cv(h.line.color)}"><svg viewBox="0 0 92 92" aria-hidden="true"><circle class="bgc" cx="46" cy="46" r="40"/><circle class="fgc" cx="46" cy="46" r="40" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}"/></svg>
+          <div class="v">${val}</div></div>
+          <div class="info"><div class="eyebrow">${h.live ? "Próximo · GPS ao vivo" : "Próximo · pela tabela"}</div><div class="dest"><span class="chip" style="--c:${cv(h.line.color)}">${esc(h.line.code)}</span>→ ${esc(h.pat.dest)}</div>
+          <div class="sub">${rowSub(h)}</div></div></div>`;
+        rest = rows.slice(1).map(a => rowHTML(a, now)).join("");
+      } else rest = noBusHTML(state.myStop, now);
+      const me = state.me ? " · " + km(dist(state.me.pos, STOPS[state.myStop].pos)) + " de você" : "";
+      box = `<div class="stop-h"><div class="t"><div class="eyebrow">Sua parada${me}</div><div class="nm">${esc(stopName(state.myStop))}</div></div>
+          <button class="btn-ghost" type="button" id="iChange">Trocar</button></div>${hero}<ul class="rows">${rest}</ul>
+        <div class="acts"><button class="btn grow" type="button" id="iNear">${I.pin} Mais perto</button><button class="btn pri grow" type="button" id="iMap">${I.map} Ver no mapa</button></div>`;
+    }
+    setHTML($("#iStopBox"), box);
+    // faixas das linhas
+    const buses = Provider.buses(now), live = liveOn();
+    $("#iLinesH").textContent = live ? "Linhas ao vivo" : "Linhas";
     for (const card of $$("#iLines .lc")) {
-      const ln = LINES.find(l => l.id === card.dataset.line), strip = card.querySelector(".strip"), bs = buses.filter(b => b.line === ln);
-      card.querySelector(".cnt").textContent = bs.length ? bs.length + " rodando" : "parado";
+      const ln = LINES.find(l => l.id === card.dataset.line); if (!ln) continue;
+      const strip = card.querySelector(".strip"), bs = buses.filter(b => b.line === ln && b.pat === ln.main);
+      const all = buses.filter(b => b.line === ln).length;
+      card.querySelector(".cnt").textContent = live ? (all ? all + " rodando" : "nenhum no GPS") : "horários da tabela";
       card.querySelectorAll(".sd").forEach(d => d.classList.toggle("mine", d.dataset.stop === state.myStop));
-      const mine = ln.stops.find(s => s.id === state.myStop);
+      const mine = ln.main.stops.find(s => s.id === state.myStop);
       card.querySelector(".lbls .m").textContent = mine ? shortName(mine.id) : "";
       strip._b = strip._b || new Map(); const seen = new Set();
       for (const b of bs) {
         seen.add(b.id); let el = strip._b.get(b.id);
-        if (!el) { el = document.createElement("div"); el.className = "bz " + b.dir; el.innerHTML = I.bus; strip.appendChild(el); strip._b.set(b.id, el); }
+        if (!el) { el = document.createElement("div"); el.className = "bz ida"; el.innerHTML = I.bus; strip.appendChild(el); strip._b.set(b.id, el); }
         el.style.left = (b.f * 100).toFixed(2) + "%";
       }
       for (const [k, el] of strip._b) if (!seen.has(k)) { el.remove(); strip._b.delete(k); }
     }
-    const ev = upcoming(now).slice(0, 5);
-    setHTML($("#iEv"), ev.length ? ev.map(e => evCard(e, now)).join("") : '<p class="note">Nenhum evento cadastrado.</p>');
-    const n = embNext("ida", now);
-    $("#iEmbSub").textContent = n ? "próximo às " + fmt(n.dep) + " · Rodoviária" : "sem mais saídas hoje";
-    setHTML($("#iEmbEta"), n ? etaHTML(n.eta, now) : "");
+    const ev = upcoming(now).slice(0, 6);
+    setHTML($("#iEv"), ev.length ? ev.map(e => evCard(e, now)).join("") : `<p class="note">${D.events ? "Nenhuma festa ou evento confirmado pelas fontes nos próximos dias." : "Carregando a agenda…"}</p>`);
+    // Embaixador
+    const ic = D.intercity && D.intercity.dirs ? D.intercity : null, n = ic ? embNext(ic, "ida", now) : null;
+    setHTML($("#iEmbBox"), ic ? `<button class="panel embt" type="button"><span class="chip" style="--c:var(--emb)">EMB</span>
+      <div class="i"><div style="font-weight:700">Embaixador → Pelotas</div><div class="note">${n ? "próximo às " + fmt(n.dep) + " · " + esc(ic.dirs.ida.where) : "sem mais saídas hoje"}</div></div><div>${n ? etaHTML(n.eta, now) : ""}</div></button>` : "");
+    const st = D.status ? D.status.sources : null;
+    setHTML($("#iSrc"), st ? `${st.filter(s => s.state === "ok").length} de ${st.length} ligadas` : D.online === false ? "sem conexão" : "");
   },
 };
 
@@ -761,26 +867,34 @@ const Inicio = {
 const Onibus = {
   mount() {
     $("#v-onibus").innerHTML = `<div class="wrap">${head('<span id="oN">0</span>', "Rodando agora", '<span id="oSub"></span>')}
-      <div class="chips" id="oChips" role="group" aria-label="Linha"></div><div id="oList"></div>
-      <p class="note">Toque num ônibus para ver no mapa e acompanhar. Posições simuladas pela tabela até haver acesso ao rastreio oficial.</p></div>`;
+      <div class="chips" id="oChips" role="group" aria-label="Linha"></div><div id="oList"></div></div>`;
     $("#oChips").onclick = e => { const b = e.target.closest("[data-bl]"); if (!b) return; state.busLine = b.dataset.bl; this.update(); };
     $("#oList").onclick = e => { const b = e.target.closest("[data-bus]"); if (b) followBus(b.dataset.bus); };
     this.mounted = true;
   },
   update() {
-    const now = new Date(), t = nowMin(now), all = Provider.buses(now);
-    $("#oN").textContent = all.length; $("#oSub").textContent = `${all.length} ônibus em ${LINES.length} linhas`;
-    setHTML($("#oChips"), `<button class="fc" type="button" data-bl="todas" aria-pressed="${state.busLine === "todas"}">Todas</button>` +
-      LINES.map(ln => `<button class="fc" type="button" data-bl="${ln.id}" aria-pressed="${state.busLine === ln.id}" style="--c:${cv(ln.color)}"><i></i>${ln.code} ${esc(ln.name)}</button>`).join(""));
+    const now = new Date(), all = Provider.buses(now);
+    $("#oN").textContent = all.length;
+    $("#oSub").textContent = liveOn() ? `${all.length} ônibus no GPS · atualizado ${ago(D.live.vehicles.at)}` : "Rastreio ao vivo";
+    setHTML($("#oChips"), LINES.length ? `<button class="fc" type="button" data-bl="todas" aria-pressed="${state.busLine === "todas"}">Todas</button>` +
+      LINES.map(ln => `<button class="fc" type="button" data-bl="${esc(ln.id)}" aria-pressed="${state.busLine === ln.id}" style="--c:${cv(ln.color)}"><i></i>${esc(ln.code)} ${esc(ln.name)}</button>`).join("") : "");
+    if (!liveOn()) {
+      const st = D.live && D.live.vehicles ? D.live.vehicles.state : null;
+      setHTML($("#oList"), waitBox("Rastreio ao vivo ainda não liberado",
+        st === "erro" ? "O servidor de rastreio oficial não respondeu agora. Tentando de novo a cada 10 segundos."
+          : "A posição dos ônibus vem do GPS oficial da operadora, e o acesso depende da prefeitura. Assim que for liberado, todos os ônibus aparecem aqui e no mapa, com o número do carro e a última atualização.",
+        LINES.length && hasSchedule() ? '<div class="x" style="margin-top:8px">Enquanto isso, a tela Início mostra a hora de cada ônibus pela tabela oficial.</div>' : ""));
+      return;
+    }
     const list = all.filter(b => state.busLine === "todas" || b.line.id === state.busLine)
-      .sort((a, b) => a.line.code.localeCompare(b.line.code) || a.dir.localeCompare(b.dir) || b.p - a.p);
+      .sort((a, b) => a.line.code.localeCompare(b.line.code, "pt", { numeric: true }) || a.dir - b.dir || b.at - a.at);
     setHTML($("#oList"), list.length ? `<ul class="panel bl">${list.map(b => {
-      const w = busWhere(b, t);
-      return `<li><button class="br" type="button" data-bus="${b.id}" style="--c:${cv(b.line.color)}"><span class="bi">${I.bus}</span>
-        <span><span class="ln">${b.line.code} ${esc(b.line.name)}</span><br><span class="dr">indo para ${esc(destName(b.line, b.dir))}</span></span>
-        <span class="car">CARRO<br><b>${b.car}</b></span>
-        <span class="at">${esc(w.text)}${w.next && w.eta >= 1 ? ` · ${esc(shortName(w.next.id))} em ${Math.round(w.eta)} min` : ""}</span></button></li>`; }).join("")}</ul>`
-      : '<p class="panel empty" style="padding:16px">Nenhum ônibus rodando agora nesta linha.</p>');
+      const w = busWhere(b, now), age = gpsAge(b);
+      return `<li><button class="br" type="button" data-bus="${esc(b.id)}" style="--c:${cv(b.line.color)}"><span class="bi">${I.bus}</span>
+        <span><span class="ln">${esc(b.line.code)} ${esc(b.line.name)}</span><br><span class="dr">indo para ${esc(b.pat.dest)}</span></span>
+        <span class="car">CARRO<br><b>${esc(b.car)}</b></span>
+        <span class="at">${esc(w.text)}${w.next && w.eta >= 1 ? ` · ${esc(shortName(w.next.id))} em ${Math.round(w.eta)} min` : ""}${age != null ? ` · GPS há ${age < 60 ? age + " s" : Math.round(age / 60) + " min"}` : ""}</span></button></li>`; }).join("")}</ul>`
+      : '<p class="panel empty" style="padding:16px">Nenhum ônibus desta linha no GPS agora.</p>');
   },
 };
 
@@ -788,33 +902,15 @@ const Onibus = {
    MAPA
    ================================================================ */
 const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : !matchMedia("(prefers-color-scheme: light)").matches; };
-const tok = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const MapV = {
-  map: null, tiles: null, tileDark: null, routes: {}, stopMk: {}, buses: new Map(), evLayer: null, you: null, youAcc: null, follow: null, sel: null,
+  map: null, tiles: null, tileDark: null, routes: {}, stopMk: {}, buses: new Map(), evLayer: null, you: null, youAcc: null, follow: null, sel: null, evSig: "",
   mount() {
     this.mounted = true;
     if (!window.L) { $("#map").innerHTML = '<p class="empty" style="padding:120px 24px">Não consegui carregar o mapa. Verifique a internet e abra de novo.</p>'; return; }
-    const m = this.map = L.map("map", { zoomControl: false, preferCanvas: true }).setView([-32.11, -52.14], 12);
+    const m = this.map = L.map("map", { zoomControl: false, preferCanvas: true }).setView([-32.09, -52.15], 12);
     m.attributionControl.setPrefix(false); m.attributionControl.setPosition("bottomleft");
-    for (const ln of LINES) {
-      const g = L.layerGroup();
-      g._case = L.polyline(ln.pts, { weight: 11, opacity: .95, interactive: false, lineJoin: "round" }).addTo(g);
-      g._line = L.polyline(ln.pts, { weight: 5, opacity: 1, interactive: false, lineJoin: "round" }).addTo(g);
-      this.routes[ln.id] = g;
-    }
-    for (const id in STOPS) {
-      const major = !!STOPS[id].short;
-      const mk = L.circleMarker(STOPS[id].pos, { radius: major ? 8 : 6, weight: 3, fillOpacity: 1 }).addTo(m);
-      mk.on("click", () => focusStop(id));
-      mk.bindTooltip(shortName(id), { permanent: true, direction: "right", offset: [10, 0], className: "sl" + (major ? "" : " minor") });
-      this.stopMk[id] = mk;
-    }
     this.evLayer = L.layerGroup();
-    for (const e of EVENTOS) {
-      const s = pd(e.start);
-      L.marker(e.pos, { icon: L.divIcon({ className: "ev-icon", iconSize: [34, 40], iconAnchor: [17, 40], tooltipAnchor: [0, -20], html: `<div class="evp" style="--cc:${cv(CATS[e.cat].c)}"><b>${s.getDate()}<small>${MESES[s.getMonth()].toUpperCase()}</small></b><i></i></div>` }) })
-        .on("click", () => openEvent(e.id)).addTo(this.evLayer);
-    }
+    this.buildNet();
     const ct = m.getContainer(), zc = () => ct.classList.toggle("z-lo", m.getZoom() < 14);
     m.on("zoomend", zc); zc();
     m.on("zoomstart", () => ct.classList.add("no-tr")); m.on("zoomend", () => setTimeout(() => ct.classList.remove("no-tr"), 60));
@@ -833,47 +929,87 @@ const MapV = {
     new MutationObserver(re).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     this.setYou();
   },
+  buildNet() {
+    if (!this.map) return;
+    for (const k in this.routes) this.routes[k].remove();
+    for (const k in this.stopMk) this.stopMk[k].remove();
+    this.routes = {}; this.stopMk = {};
+    for (const ln of LINES) {
+      const g = L.layerGroup(); g._cases = []; g._lines = [];
+      for (const p of ln.pats) {
+        g._cases.push(L.polyline(p.pts, { weight: 10, opacity: .95, interactive: false, lineJoin: "round" }).addTo(g));
+        g._lines.push(L.polyline(p.pts, { weight: 4.5, opacity: 1, interactive: false, lineJoin: "round" }).addTo(g));
+      }
+      this.routes[ln.id] = g;
+    }
+    const busy = id => linesAt(id).length;
+    for (const id in STOPS) {
+      const major = busy(id) > 1;
+      const mk = L.circleMarker(STOPS[id].pos, { radius: major ? 7 : 5, weight: 3, fillOpacity: 1 }).addTo(this.map);
+      mk.on("click", () => focusStop(id));
+      mk.bindTooltip(shortName(id), { permanent: true, direction: "right", offset: [10, 0], className: "sl" + (major ? "" : " minor") });
+      this.stopMk[id] = mk;
+    }
+    this.restyle(); this.applyFilter();
+  },
+  buildEvents() {
+    if (!this.map) return;
+    const items = upcoming(new Date()).filter(e => e.pos), venues = (D.events && D.events.venues) || [];
+    const sig = items.map(e => e.id).join() + "|" + venues.map(v => v.id).join();
+    if (sig === this.evSig) return; this.evSig = sig;
+    this.evLayer.clearLayers();
+    for (const v of venues) if (v.pos) L.marker(v.pos, { icon: L.divIcon({ className: "ev-icon", iconSize: [30, 36], iconAnchor: [15, 36], html: `<div class="evp vn" style="--cc:var(--c-cult)"><b>${esc(v.name.slice(0, 2).toUpperCase())}</b><i></i></div>` }) })
+      .on("click", () => openVenue(v.id)).addTo(this.evLayer);
+    for (const e of items) {
+      const s = evStart(e);
+      L.marker(e.pos, { zIndexOffset: 100, icon: L.divIcon({ className: "ev-icon", iconSize: [34, 40], iconAnchor: [17, 40], html: `<div class="evp" style="--cc:var(--c-festa)"><b>${s.getDate()}<small>${MESES[s.getMonth()].toUpperCase()}</small></b><i></i></div>` }) })
+        .on("click", () => openEvent(e.id)).addTo(this.evLayer);
+    }
+  },
   restyle() {
     if (!this.map) return;
     const dark = isDark();
-    // Mapa do OpenStreetMap: não precisa de chave. No tema escuro o CSS escurece as imagens (.tdark).
-    if (!this.tiles) this.tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-      { maxZoom: 19, attribution: "© OpenStreetMap", crossOrigin: false }).addTo(this.map);
+    if (!this.tiles) this.tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(this.map);
     if (this.tileDark !== dark) { this.map.getContainer().classList.toggle("tdark", dark); this.tileDark = dark; }
     const bg = tok("--bg"), ink = tok("--ink"), panel = tok("--panel");
-    for (const ln of LINES) { const g = this.routes[ln.id]; g._case.setStyle({ color: bg }); g._line.setStyle({ color: tok(ln.color) }); }
-    for (const id in this.stopMk) this.stopMk[id].setStyle(id === state.myStop ? { color: tok("--sign-ink"), fillColor: tok("--sign"), radius: 10 } : { color: ink, fillColor: panel, radius: STOPS[id].short ? 8 : 6 });
+    for (const ln of LINES) { const g = this.routes[ln.id]; if (!g) continue; g._cases.forEach(x => x.setStyle({ color: bg })); g._lines.forEach(x => x.setStyle({ color: col(ln.color) })); }
+    for (const id in this.stopMk) this.stopMk[id].setStyle(id === state.myStop ? { color: tok("--sign-ink"), fillColor: tok("--sign"), radius: 10 } : { color: ink, fillColor: panel, radius: linesAt(id).length > 1 ? 7 : 5 });
     if (this.youAcc) this.youAcc.setStyle({ color: tok("--you"), fillColor: tok("--you") });
   },
   applyFilter() {
     if (!this.map) return;
-    for (const ln of LINES) state.filter[ln.id] !== false ? this.routes[ln.id].addTo(this.map) : this.routes[ln.id].remove();
+    for (const ln of LINES) { const g = this.routes[ln.id]; if (g) state.filter[ln.id] !== false ? g.addTo(this.map) : g.remove(); }
     state.showEv ? this.evLayer.addTo(this.map) : this.evLayer.remove();
     for (const id in this.stopMk) this.stopMk[id].bringToFront();
-    setHTML($("#mChips"), LINES.map(ln => `<button class="fc" type="button" data-k="${ln.id}" aria-pressed="${state.filter[ln.id] !== false}" style="--c:${cv(ln.color)}"><i></i>${ln.code} ${esc(ln.name.split(" · ")[0])}</button>`).join("") +
-      `<button class="fc" type="button" data-k="ev" aria-pressed="${state.showEv}" style="--c:var(--c-festa)"><i></i>Eventos</button>`);
+    setHTML($("#mChips"), LINES.map(ln => `<button class="fc" type="button" data-k="${esc(ln.id)}" aria-pressed="${state.filter[ln.id] !== false}" style="--c:${cv(ln.color)}"><i></i>${esc(ln.code)}</button>`).join("") +
+      `<button class="fc" type="button" data-k="ev" aria-pressed="${state.showEv}" style="--c:var(--c-festa)"><i></i>Festas e eventos</button>`);
   },
-  fitAll(instant) { if (this.map) this.map.fitBounds(L.latLngBounds(LINES.flatMap(l => l.pts)), { paddingTopLeft: [30, 110], paddingBottomRight: [70, 110], animate: !instant }); },
+  fitAll(instant) {
+    if (!this.map) return;
+    const pts = LINES.length ? LINES.flatMap(l => l.pts) : ((D.events && D.events.venues) || []).filter(v => v.pos).map(v => v.pos);
+    if (pts.length > 1) this.map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 110], paddingBottomRight: [70, 110], animate: !instant });
+  },
   update() {
     if (!this.map) return;
+    this.buildEvents();
     const now = new Date(), seen = new Set(); let n = 0;
     for (const b of Provider.buses(now)) {
       if (state.filter[b.line.id] === false) continue;
       n++; seen.add(b.id); let mk = this.buses.get(b.id);
       if (!mk) {
-        mk = L.marker(b.pos, { zIndexOffset: 500, keyboard: false, icon: L.divIcon({ className: "bus-icon", iconSize: [34, 34], html: `<div class="bm" style="--c:${cv(b.line.color)}"><div class="hd"></div><b>${b.line.code}</b></div>` }) }).addTo(this.map);
+        mk = L.marker(b.pos, { zIndexOffset: 500, keyboard: false, icon: L.divIcon({ className: "bus-icon", iconSize: [34, 34], html: `<div class="bm" style="--c:${cv(b.line.color)}"><div class="hd"></div><b>${esc(b.line.code)}</b></div>` }) }).addTo(this.map);
         mk.on("click", () => openBus(b.id));
         this.buses.set(b.id, mk);
       } else mk.setLatLng(b.pos);
       const el = mk.getElement();
-      if (el) { el.querySelector(".hd").style.transform = `rotate(${b.hd.toFixed(0)}deg)`; el.querySelector(".bm").classList.toggle("sel", this.sel === b.id); }
+      if (el) { el.querySelector(".hd").style.transform = `rotate(${(+b.hd || 0).toFixed(0)}deg)`; el.querySelector(".bm").classList.toggle("sel", this.sel === b.id); el.querySelector(".bm").classList.toggle("old", (gpsAge(b) || 0) > 90); }
     }
     for (const [k, mk] of this.buses) if (!seen.has(k)) { mk.remove(); this.buses.delete(k); }
-    $("#mCount").textContent = n + " ônibus ao vivo";
+    $("#mCount").textContent = liveOn() ? n + " ônibus no GPS" : LINES.length ? "GPS aguardando liberação" : "Aguardando dados oficiais";
     if (this.follow) {
       const mk = this.buses.get(this.follow), sh = $(".sheet")?.offsetHeight || 0;
       if (mk) this.map.panInside(mk.getLatLng(), { paddingTopLeft: [60, 140], paddingBottomRight: [80, sh + 130], animate: true });
-      else this.follow = null;
+      else { this.follow = null; toast("O ônibus saiu do GPS."); }
     }
   },
   setYou() {
@@ -885,7 +1021,7 @@ const MapV = {
   },
 };
 function flyTo(points, maxZoom = 16) {
-  if (!MapV.map) return;
+  if (!MapV.map || !points.length) return;
   requestAnimationFrame(() => {
     const sh = $(".sheet")?.offsetHeight || 0;
     MapV.map.flyToBounds(L.latLngBounds(points), { paddingTopLeft: [40, 120], paddingBottomRight: [70, sh + 110], maxZoom, duration: .6 });
@@ -894,9 +1030,10 @@ function flyTo(points, maxZoom = 16) {
 function focusLine(id) {
   state.filter[id] = true; store.set("filter", state.filter);
   if (!MapV.map) return; MapV.applyFilter(); MapV.update();
-  flyTo(LINES.find(l => l.id === id).pts, 14);
+  const ln = LINES.find(l => l.id === id); if (ln) flyTo(ln.pts, 14);
 }
 function focusStop(id) {
+  if (!STOPS[id]) return;
   openStop(id); const pts = [STOPS[id].pos]; if (state.me && dist(state.me.pos, STOPS[id].pos) < 5) pts.push(state.me.pos);
   flyTo(pts);
 }
@@ -919,59 +1056,85 @@ function openSheet(html, scrim) {
   if (scrim) $("#scrim").onclick = closeSheet;
   $("#sx").onclick = closeSheet;
 }
-function stopBody(id, now) { const r = pickRows(Provider.arrivals(id, now), 5); return r.length ? r.map(a => rowHTML(a, now)).join("") : noBusHTML(id); }
+function stopBody(id, now) { const r = pickRows(Provider.arrivals(id, now), 5); return r.length ? r.map(a => rowHTML(a, now)).join("") : noBusHTML(id, now); }
 function openStop(id) {
   MapV.sel = null; sheetKind = "stop"; sheetId = id;
   const now = new Date(), d = state.me ? dist(state.me.pos, STOPS[id].pos) : null;
-  openSheet(`<div class="eyebrow">Parada · ${linesAt(id).map(l => l.code).join(" · ")}</div><h3>${esc(stopName(id))}</h3>
+  openSheet(`<div class="eyebrow">Parada · ${linesAt(id).map(l => esc(l.code)).join(" · ")}</div><h3>${esc(stopName(id))}</h3>
     ${d != null ? `<p class="note">${km(d)} de você · uns ${walkMin(d)} min a pé</p>` : ""}
     <ul class="rows" id="shRows">${stopBody(id, now)}</ul>
+    <p class="note">${liveOn() ? "GPS = posição ao vivo do ônibus. Tabela = horário oficial." : "Horários da tabela oficial. O GPS ao vivo entra quando o rastreio for liberado."}</p>
     <div class="sa">${id === state.myStop ? '<button class="btn grow" type="button" disabled>É a sua parada</button>' : `<button class="btn pri grow" type="button" id="shSave">${I.star} Salvar como minha parada</button>`}</div>`, state.view !== "mapa");
   const s = $("#shSave"); if (s) s.onclick = () => { setMyStop(id); openStop(id); };
 }
 const nextsHTML = ahead => ahead.length ? ahead.map(s => `<li><i></i><span>${esc(stopName(s.id))}</span><span class="m">${s.eta < 1 ? "agora" : Math.round(s.eta) + " min"}</span></li>`).join("") : '<li class="empty">Chegando no ponto final.</li>';
+function busMeta(b) { const age = gpsAge(b); return `Carro ${esc(b.car)}${age != null ? ` · GPS há ${age < 60 ? age + " s" : Math.round(age / 60) + " min"}` : ""}`; }
 function openBus(id) {
-  const now = new Date(), t = nowMin(now), b = Provider.buses(now).find(x => x.id === id); if (!b) return;
+  const now = new Date(), b = Provider.buses(now).find(x => x.id === id); if (!b) return;
   sheetKind = "bus"; sheetId = id; MapV.sel = id;
   const following = MapV.follow === id;
-  openSheet(`<div class="eyebrow">Carro ${b.car} · saiu ${fmt(b.dep)}</div>
-    <h3><span class="chip" style="--c:${cv(b.line.color)}">${b.line.code}</span> ${esc(b.line.name)}</h3>
-    <p class="note">Indo para <b style="color:var(--ink)">${esc(destName(b.line, b.dir))}</b> · <span id="shWhere">${esc(busWhere(b, t).text)}</span></p>
-    <ul class="nexts" id="shNexts" style="--c:${cv(b.line.color)}">${nextsHTML(busAhead(b, t).slice(0, 5))}</ul>
+  openSheet(`<div class="eyebrow" id="shMeta">${busMeta(b)}</div>
+    <h3><span class="chip" style="--c:${cv(b.line.color)}">${esc(b.line.code)}</span> ${esc(b.line.name)}</h3>
+    <p class="note">Indo para <b style="color:var(--ink)">${esc(b.pat.dest)}</b> · <span id="shWhere">${esc(busWhere(b, now).text)}</span></p>
+    <ul class="nexts" id="shNexts" style="--c:${cv(b.line.color)}">${nextsHTML(Live.ahead(b, +now).slice(0, 6))}</ul>
     <div class="sa"><button class="btn grow ${following ? "pri" : ""}" type="button" id="shFollow">${following ? "Acompanhando" : "Acompanhar no mapa"}</button></div>`, state.view !== "mapa");
   $("#shFollow").onclick = () => { if (state.view !== "mapa") { followBus(id); return; } MapV.follow = id; openBus(id); };
   MapV.update();
   if (MapV.map && state.view === "mapa") flyTo([b.pos], 15);
 }
+const findEvent = id => ((D.events && D.events.items) || []).find(x => x.id === id);
 function openEvent(id) {
-  const e = EVENTOS.find(x => x.id === id); if (!e) return;
+  const e = findEvent(id); if (!e) return;
   MapV.sel = null; sheetKind = "event"; sheetId = id;
-  const now = new Date(), s = pd(e.start), en = pd(e.end), st = nearestStop(e.pos), dd = dist(e.pos, STOPS[st].pos);
-  const when = `${s.getDate()} de ${MESES[s.getMonth()]} · ${hhmm(s)}` + (dayDiff(s, en) === 0 ? ` às ${hhmm(en)}` : ` até ${en.getDate()} de ${MESES[en.getMonth()]}`);
-  const r = pickRows(Provider.arrivals(st, now), 2);
-  openSheet(`<div class="eyebrow" style="color:${cv(CATS[e.cat].c)}">${CATS[e.cat].one} · ${esc(evWhen(e, now))}</div><h3>${esc(e.title)}</h3>
-    <p class="note" style="color:var(--ink);margin-top:6px">${esc(e.desc)}</p>
-    <dl class="kv"><dt>Quando</dt><dd>${when}</dd><dt>Onde</dt><dd>${esc(e.place)}</dd>
-      <dt>De ônibus</dt><dd>${linesAt(st).map(l => `<span class="chip" style="--c:${cv(l.color)}">${l.code}</span>`).join(" ")} até ${esc(stopName(st))}, depois ${km(dd)} a pé (${walkMin(dd)} min)</dd></dl>
-    ${r.length ? `<div class="eyebrow" style="margin-top:12px">Próximos nessa parada</div><ul class="rows">${r.map(a => rowHTML(a, now)).join("")}</ul>` : ""}
-    <p class="note" style="margin-top:8px">Evento de exemplo. Confira a programação oficial.</p>
-    <div class="sa"><button class="btn pri grow" type="button" id="shEvMap">${I.map} Ver no mapa</button><button class="btn" type="button" id="shEvStop">Ver parada</button></div>`, state.view !== "mapa");
-  $("#shEvMap").onclick = () => { state.showEv = true; store.set("showEv", true); go("mapa"); if (!MapV.map) return; MapV.applyFilter(); openEvent(id); flyTo([e.pos, STOPS[st].pos], 16); };
-  $("#shEvStop").onclick = () => { go("mapa"); focusStop(st); };
+  const now = new Date(), s = evStart(e), en = e.end ? new Date(e.end) : null, bt = busTo(e.pos);
+  const when = `${dayLabel(s, now)}${e.hasTime ? " · " + hhmm(s) : ""}${en ? (dayDiff(s, en) === 0 ? " às " + hhmm(en) : ` até ${dayLabel(en, now).toLowerCase()} ${hhmm(en)}`) : ""}`;
+  const r = bt ? pickRows(Provider.arrivals(bt.st, now), 2) : [];
+  const links = [e.source, ...(e.also || [])].filter(x => x && x.url);
+  openSheet(`${e.image ? `<img class="evimg" src="${esc(e.image)}" alt="">` : ""}<div class="eyebrow" style="color:var(--c-festa)">${esc(evWhen(e, now))}</div><h3>${esc(e.title)}</h3>
+    <dl class="kv"><dt>Quando</dt><dd>${esc(when)}${e.hasTime ? "" : " (horário não informado)"}</dd>${e.place ? `<dt>Onde</dt><dd>${esc(e.place)}${e.addr ? `<br><span class="note">${esc(e.addr)}</span>` : ""}</dd>` : ""}
+      ${bt ? `<dt>De ônibus</dt><dd>${bt.html}</dd>` : ""}<dt>Fonte</dt><dd>${srcTag(e.source, e.postedAt ? "publicado " + ago(e.postedAt) : "")}</dd></dl>
+    ${e.text ? `<p class="note evtx">${esc(e.text)}</p>` : ""}
+    ${r.length ? `<div class="eyebrow" style="margin-top:12px">Próximos ônibus nessa parada</div><ul class="rows">${r.map(a => rowHTML(a, now)).join("")}</ul>` : ""}
+    <div class="sa">${links.map((l, i) => extA(l.url, "Ver no " + (SRC_NAMES[l.kind] || l.name), i ? "btn" : "btn pri grow")).join("")}
+      ${e.pos ? `<button class="btn" type="button" id="shEvMap">${I.map} Mapa</button>` : ""}</div>`, state.view !== "mapa");
+  const mb = $("#shEvMap"); if (mb) mb.onclick = () => { state.showEv = true; store.set("showEv", true); go("mapa"); if (!MapV.map) return; MapV.applyFilter(); MapV.update(); openEvent(id); flyTo(bt ? [e.pos, STOPS[bt.st].pos] : [e.pos], 16); };
+}
+function openVenue(id) {
+  const v = ((D.events && D.events.venues) || []).find(x => x.id === id); if (!v) return;
+  sheetKind = "venue"; sheetId = id;
+  const now = new Date(), bt = busTo(v.pos), evs = upcoming(now).filter(e => e.venue === id);
+  openSheet(`<div class="eyebrow" style="color:var(--c-cult)">${esc(v.kind || "Casa")}</div><h3>${esc(v.name)}</h3><p class="note">${esc(v.addr || "")}</p>
+    <dl class="kv">${bt ? `<dt>De ônibus</dt><dd>${bt.html}</dd>` : ""}<dt>Agenda</dt><dd>${evs.length ? evs.map(e => `<button class="link" type="button" data-ev="${esc(e.id)}">${esc(dayLabel(evStart(e), now))}: ${esc(e.title)}</button>`).join("<br>") : "nenhuma festa confirmada pelas fontes"}</dd></dl>
+    <div class="sa">${v.instagram ? extA("https://www.instagram.com/" + v.instagram + "/", "Instagram", "btn pri grow") : ""}
+      ${extA("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(v.addr + ", Rio Grande - RS"), "Google Maps")}
+      ${bt ? `<button class="btn" type="button" id="shVnStop">Ver a parada</button>` : ""}</div>`, state.view !== "mapa");
+  $$(".sheet [data-ev]").forEach(b => b.onclick = () => openEvent(b.dataset.ev));
+  const sb = $("#shVnStop"); if (sb) sb.onclick = () => { go("mapa"); focusStop(bt.st); };
 }
 function openStopPicker() {
-  const ids = Object.keys(STOPS); if (state.me) ids.sort((a, b) => dist(state.me.pos, STOPS[a].pos) - dist(state.me.pos, STOPS[b].pos));
+  if (!LINES.length) return;
+  const ids = Object.keys(STOPS); if (state.me) ids.sort((a, b) => dist(state.me.pos, STOPS[a].pos) - dist(state.me.pos, STOPS[b].pos)); else ids.sort((a, b) => stopName(a).localeCompare(stopName(b), "pt"));
   openSheet(`<h3>Escolha sua parada</h3><div class="sa"><button class="btn pri grow" type="button" id="pkGps">${I.pin} Usar a mais perto de mim</button></div>
-    <ul class="sl-list">${ids.map(id => `<li><button type="button" data-stop="${id}" class="${id === state.myStop ? "sel" : ""}"><span>${esc(stopName(id))}</span>
-      <span class="dd">${state.me ? km(dist(state.me.pos, STOPS[id].pos)) : linesAt(id).map(l => l.code).join(" ")}</span></button></li>`).join("")}</ul>`, true);
+    <input class="pk-q" id="pkQ" type="search" placeholder="Procurar parada ou rua" aria-label="Procurar parada">
+    <ul class="sl-list" id="pkL">${ids.map(id => `<li data-n="${esc(stopName(id).toLowerCase())}"><button type="button" data-stop="${esc(id)}" class="${id === state.myStop ? "sel" : ""}"><span>${esc(stopName(id))}</span>
+      <span class="dd">${state.me ? km(dist(state.me.pos, STOPS[id].pos)) : linesAt(id).map(l => esc(l.code)).join(" ")}</span></button></li>`).join("")}</ul>`, true);
   $("#pkGps").onclick = () => { closeSheet(); locate(true); };
-  $$(".sl-list button").forEach(b => b.onclick = () => { setMyStop(b.dataset.stop); closeSheet(); });
+  $("#pkQ").oninput = e => { const q = e.target.value.trim().toLowerCase(); $$("#pkL li").forEach(li => li.hidden = q && !li.dataset.n.includes(q)); };
+  $("#pkL").onclick = e => { const b = e.target.closest("[data-stop]"); if (b) { setMyStop(b.dataset.stop); closeSheet(); } };
 }
 function setMyStop(id) {
   state.myStop = id; store.set("myStop", id);
-  MapV.restyle();
-  toast("Sua parada agora é " + stopName(id));
+  MapV.restyle(); toast("Sua parada agora é " + stopName(id));
   if (state.view === "inicio") Inicio.update();
+}
+function openFontes() {
+  sheetKind = "fontes";
+  const st = D.status ? D.status.sources : [];
+  const lab = { ok: "ligada", erro: "com erro", desligada: "aguardando acesso", iniciando: "iniciando" };
+  openSheet(`<h3>Fontes dos dados</h3><p class="note">Tudo no app vem destas fontes. Quando uma fonte não está liberada, a tela correspondente avisa em vez de mostrar dados inventados.</p>
+    <ul class="srcl">${st.length ? st.map(s => `<li><span class="dot d-${esc(s.state)}"></span><div><b>${esc(s.label)}</b><br><span class="note">${esc(lab[s.state] || s.state)}${s.lastOk ? " · última leitura " + ago(s.lastOk) : ""}${s.state !== "ok" && s.error ? " · " + esc(s.error) : ""}</span></div></li>`).join("")
+      : `<li><span class="dot d-erro"></span><div><b>Servidor do app</b><br><span class="note">${D.online === false ? "sem conexão agora" : "carregando…"}</span></div></li>`}</ul>
+    <p class="note">Mapa: © colaboradores do OpenStreetMap.</p>`, true);
 }
 
 /* ================================================================
@@ -983,7 +1146,7 @@ function locate(pick) {
   toast("Procurando sua localização…");
   navigator.geolocation.getCurrentPosition(p => {
     gotPos(p);
-    if (pick) {
+    if (pick && LINES.length) {
       const id = nearestStop(state.me.pos), d = dist(state.me.pos, STOPS[id].pos);
       if (d > 30) { toast("Você está longe das linhas (" + km(d) + "). Escolha a parada na lista."); return; }
       setMyStop(id); if (state.view === "mapa") focusStop(id);
@@ -996,147 +1159,66 @@ function locate(pick) {
 function gotPos(p) { state.me = { pos: [p.coords.latitude, p.coords.longitude], acc: p.coords.accuracy }; MapV.setYou(); }
 
 /* ================================================================
-   NOTÍCIAS DA PREFEITURA (ao vivo)
-   No APK o pedido sai pelo Android (CapacitorHttp), sem bloqueio de CORS.
-   No navegador o site da prefeitura costuma bloquear; aí fica o que já estava salvo.
+   CIDADE — agenda, casas e prefeitura
    ================================================================ */
-const RX_EV = /festa|festival|show|evento|carnaval|natal|r[eé]veillon|virada|feira|programa[cç][aã]o|apresenta|concerto|desfile|corrida|campeonato|torneio|copa|mostra|exposi[cç]|semana d|encontro|celebra|anivers[aá]rio|iemanj|navegantes|cultura|teatro|cinema|oficina|vacina|mutir[aã]o|sarau|baile|bloco|praia|ver[aã]o/i;
-const RX_AV = /interdi|desvio|tr[aâ]nsito|bloqueio|[oô]nibus|transporte|coletivo|linha|obra|alerta|defesa civil|falta d.[aá]gua|abastecimento|energia|temporal|ciclone|suspens|fechad|hor[aá]rio especial/i;
-const decodeEnt = t => t.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
-function parseNews(html, base) {
-  const out = new Map(), rx = /<a\b[^>]*href\s*=\s*["']([^"']*(?:\/noticia\/\d+|noticias\/detalhes\+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
-  let m;
-  while ((m = rx.exec(html))) {
-    let href = decodeEnt(m[1]), url;
-    try { url = new URL(href, base); } catch { continue; }
-    if (!/riogrande\.rs\.gov\.br$/i.test(url.hostname)) continue;
-    url.protocol = "https:";
-    const idm = url.pathname.match(/\/noticia\/(\d+)/) || url.pathname.match(/detalhes\+([0-9a-f]+)/i); if (!idm) continue;
-    let title = url.searchParams.get("titulo") || decodeEnt(m[2].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-    if (!title || title.length < 12) { const slug = url.pathname.match(/,,([^/]+?)\.html/); if (slug) title = slug[1].replace(/-/g, " "); }
-    if (!title || title.length < 12) continue;
-    if (title === title.toUpperCase()) title = title.charAt(0) + title.slice(1).toLowerCase();
-    const near = html.slice(Math.max(0, m.index - 400), m.index + m[0].length + 400).match(/(\d{2})\/(\d{2})\/(\d{4})/);
-    const date = near ? `${near[3]}-${near[2]}-${near[1]}` : "";
-    const id = idm[1], prev = out.get(id);
-    if (!prev || (title.length > prev.title.length)) out.set(id, { id, title, url: url.href, date: date || (prev && prev.date) || "" });
-  }
-  return [...out.values()].map(n => ({ ...n, ev: RX_EV.test(n.title), av: RX_AV.test(n.title) }));
-}
-const News = {
-  items: store.get("news", []), at: store.get("newsAt", 0), tried: 0, status: store.get("news", []).length ? "ok" : "idle",
-  async refresh(force) {
-    if (this.status === "loading" || (!force && (Date.now() - this.at < 30 * 60e3 || Date.now() - this.tried < 3 * 60e3))) return;
-    this.status = "loading"; this.tried = Date.now(); if (Cidade.mounted && state.view === "cidade") Cidade.update();
-    const got = new Map();
-    for (const u of PREF.pages) {
-      try {
-        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
-        const r = await fetch(u, { signal: ctl.signal, cache: "no-store" }); clearTimeout(to);
-        if (!r.ok) continue;
-        for (const n of parseNews(await r.text(), u)) if (!got.has(n.id)) got.set(n.id, n);
-      } catch (e) { /* sem internet ou bloqueado pelo navegador */ }
-    }
-    if (got.size) {
-      this.items = [...got.values()].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (+b.id || 0) - (+a.id || 0)).slice(0, 40);
-      this.at = Date.now(); store.set("news", this.items); store.set("newsAt", this.at); this.status = "ok";
-    } else this.status = this.items.length ? "stale" : "fail";
-    if (Cidade.mounted && state.view === "cidade") Cidade.update();
-    if (state.view === "inicio" && Inicio.mounted) Inicio.update();
-  },
-};
-const newsDate = n => { if (!n.date) return ""; const d = pd(n.date + "T12:00"); return `${d.getDate()} de ${MESES[d.getMonth()]}`; };
-function newsCard(n) {
-  return `<a class="panel nw" href="${esc(n.url)}" target="_blank" rel="noopener"><div class="m"><span class="src">Prefeitura</span>${n.date ? `<span>${newsDate(n)}</span>` : ""}</div>
-    <div class="t">${esc(n.title)}</div><div class="m">Ler no site da prefeitura ↗</div></a>`;
-}
-function newsStatus() {
-  const ago = News.at ? Math.round((Date.now() - News.at) / 60e3) : null;
-  if (News.status === "loading") return "Buscando no site da prefeitura…";
-  if (News.status === "fail") return `Não consegui ler o site da prefeitura agora. No app Android a busca é automática; aqui você pode abrir o <a class="link" href="${PREF.site}" target="_blank" rel="noopener">site da prefeitura</a>.`;
-  return ago == null ? "" : `Atualizado ${ago < 1 ? "agora" : ago < 60 ? `há ${ago} min` : `há ${Math.round(ago / 60)} h`}${News.status === "stale" ? " · sem conexão, mostrando o que estava salvo" : ""}.`;
-}
-const mapsLink = c => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((c.addr || c.name) + ", Rio Grande - RS");
-const igLink = c => c.ig ? "https://www.instagram.com/" + c.ig + "/" : "https://www.instagram.com/explore/search/keyword/?q=" + encodeURIComponent(c.name + " rio grande");
-const symplaLink = c => "https://www.sympla.com.br/pesquisar?s=" + encodeURIComponent(c.sympla || c.name) + "&cidade=Rio%20Grande";
-function busTo(pos) {
-  const st = nearestStop(pos), d = dist(pos, STOPS[st].pos);
-  return { st, d, html: `${linesAt(st).map(l => `<span class="chip" style="--c:${cv(l.color)}">${l.code}</span>`).join(" ")} até ${esc(stopName(st))}${d < 0.08 ? ", fica do lado da parada" : `, depois ${km(d)} a pé (${walkMin(d)} min)`}` };
-}
-function openCasa(id) {
-  const c = CASAS.find(x => x.id === id); if (!c) return;
-  go("mapa"); if (!MapV.map) return;
-  const b = busTo(c.pos);
-  if (MapV.casaMk) MapV.casaMk.remove();
-  MapV.casaMk = L.marker(c.pos, { zIndexOffset: 800, icon: L.divIcon({ className: "ev-icon", iconSize: [34, 40], iconAnchor: [17, 40], html: `<div class="evp" style="--cc:${cv(c.c)}"><b>${esc(c.name.slice(0, 2).toUpperCase())}</b><i></i></div>` }) }).addTo(MapV.map);
-  for (const l of linesAt(b.st)) state.filter[l.id] = true; store.set("filter", state.filter); MapV.applyFilter();
-  openSheet(`<div class="eyebrow" style="color:${cv(c.c)}">${esc(c.kind)}</div><h3>${esc(c.name)}</h3><p class="note">${esc(c.addr)}</p>
-    <dl class="kv"><dt>De ônibus</dt><dd>${b.html}</dd></dl>
-    <div class="sa"><button class="btn pri grow" type="button" id="shCsStop">Ver a parada</button><a class="btn" href="${mapsLink(c)}" target="_blank" rel="noopener">Google Maps ↗</a></div>`, false);
-  $("#shCsStop").onclick = () => focusStop(b.st);
-  flyTo([c.pos, STOPS[b.st].pos], 16);
-}
-
-/* ================================================================
-   CIDADE
-   ================================================================ */
+const FESTA_APPS = [
+  { name: "Cheers", sub: "Ingressos e listas", url: "https://cheers.com.br/" },
+  { name: "Sympla", sub: "Eventos em Rio Grande", url: "https://www.sympla.com.br/eventos/rio-grande-rs" },
+  { name: "Instagram", sub: "Perfis das casas", url: "https://www.instagram.com/" },
+];
 const Cidade = {
   mount() {
-    $("#v-cidade").innerHTML = `<div class="wrap">${head("RG", "Cidade", "Eventos, festas e avisos")}
-      <div class="seg" role="group" aria-label="Seção" id="cSeg"></div><div class="chips" id="cCats" role="group" aria-label="Categoria"></div>
+    $("#v-cidade").innerHTML = `<div class="wrap">${head("RG", "Cidade", "Festas, eventos e prefeitura")}
+      <div class="seg" role="group" aria-label="Seção" id="cSeg"></div><div class="chips" id="cChips" role="group" aria-label="Filtro"></div>
       <div class="sec" id="cList"></div><p class="note" id="cNote"></p></div>`;
     $("#cSeg").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { state.cidTab = b.dataset.t; this.update(); $("#v-cidade").scrollTop = 0; } };
-    $("#cCats").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { state.evCat = b.dataset.c; this.update(); } };
+    $("#cChips").onclick = e => { const b = e.target.closest("[data-k]"); if (b) { state.prefKind = b.dataset.k; this.update(); } };
     $("#cList").onclick = e => {
       const b = e.target.closest("[data-ev]"); if (b) return openEvent(b.dataset.ev);
-      const cs = e.target.closest("[data-casa]"); if (cs) return openCasa(cs.dataset.casa);
-      if (e.target.closest("#cRe")) News.refresh(true);
+      const v = e.target.closest("[data-venue]"); if (v) return openVenue(v.dataset.venue);
+      if (e.target.closest("#cRe")) { loadCity(); toast("Atualizando…"); }
     };
     this.mounted = true;
   },
   update() {
-    News.refresh();
-    const now = new Date(), avs = activeAvisos(now), nAv = News.items.filter(n => n.av), nEv = News.items.filter(n => n.ev && !n.av);
-    const nAvs = avs.length + nAv.length, t = state.cidTab;
-    setHTML($("#cSeg"), `<button type="button" data-t="eventos" aria-pressed="${t === "eventos"}">Eventos</button>
-      <button type="button" data-t="roles" aria-pressed="${t === "roles"}">Festas</button>
-      <button type="button" data-t="avisos" aria-pressed="${t === "avisos"}">Avisos ${nAvs ? `<span class="badge">${nAvs}</span>` : ""}</button>`);
-    $("#cCats").hidden = t !== "eventos";
-    const stat = `<div class="month" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Da prefeitura · ao vivo</span>
-      <button class="btn" type="button" id="cRe" style="padding:6px 10px;font-size:12px">${News.status === "loading" ? "…" : "Atualizar"}</button></div><p class="note">${newsStatus()}</p>`;
-    if (t === "eventos") {
-      setHTML($("#cCats"), `<button class="fc" type="button" data-c="todos" aria-pressed="${state.evCat === "todos"}">Todos</button>` +
-        Object.entries(CATS).map(([k, c]) => `<button class="fc" type="button" data-c="${k}" aria-pressed="${state.evCat === k}" style="--c:${cv(c.c)}"><i></i>${c.name}</button>`).join(""));
-      let html = "";
-      if (state.evCat === "todos" || state.evCat === "pref") html += stat + nEv.slice(0, 12).map(newsCard).join("");
-      let last = "";
-      for (const e of upcoming(now).filter(e => state.evCat === "todos" || e.cat === state.evCat)) {
-        const s = pd(e.start), key = "Agenda · " + MESES_L[s.getMonth()] + " " + s.getFullYear();
-        if (key !== last) { html += `<div class="month">${key}</div>`; last = key; }
+    const now = new Date(), t = state.cidTab, items = upcoming(now), news = (D.news && D.news.items) || [];
+    const avs = news.filter(n => n.kind === "aviso" && n.date && Date.now() - new Date(n.date) < 7 * 864e5).length;
+    setHTML($("#cSeg"), `<button type="button" data-t="agenda" aria-pressed="${t === "agenda"}">Agenda</button>
+      <button type="button" data-t="casas" aria-pressed="${t === "casas"}">Casas</button>
+      <button type="button" data-t="prefeitura" aria-pressed="${t === "prefeitura"}">Prefeitura ${avs ? `<span class="badge">${avs}</span>` : ""}</button>`);
+    $("#cChips").hidden = t !== "prefeitura";
+    const upd = (lbl, at) => `<div class="month" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${lbl}</span>
+      <button class="btn" type="button" id="cRe" style="padding:6px 10px;font-size:12px">Atualizar</button></div>${at ? `<p class="note">Atualizado ${ago(at)}.</p>` : ""}`;
+    if (t === "agenda") {
+      let html = upd("Próximos dias", D.events && D.events.at), last = "";
+      for (const e of items) {
+        const key = dayLabel(evStart(e), now);
+        if (key !== last) { html += `<div class="month">${esc(key)}</div>`; last = key; }
         html += evCard(e, now);
       }
-      setHTML($("#cList"), html || '<p class="panel empty" style="padding:16px">Nenhum evento nesta categoria.</p>');
-      setHTML($("#cNote"), "As notícias vêm direto do site da prefeitura. Os eventos da agenda com a etiqueta “exemplo” são ilustrativos até a agenda oficial ser cadastrada.");
-    } else if (t === "roles") {
-      setHTML($("#cList"), `<div class="month">Onde sai a agenda das festas</div><div class="apps">${FESTA_APPS.map(a =>
-          `<a class="panel ap" href="${a.url}" target="_blank" rel="noopener"><b>${esc(a.name)} ↗</b><span>${esc(a.sub)}</span></a>`).join("")}</div>
-        <div class="month">Casas</div>` + CASAS.map(c => `<article class="panel cs" style="--cc:${cv(c.c)}">
-        <div class="h"><div class="lg">${esc(c.name.slice(0, 2).toUpperCase())}</div><div><div class="t">${esc(c.name)}</div><div class="p">${esc(c.kind)}</div></div></div>
-        <div class="x">${esc(c.desc)}</div><div class="p">${esc(c.addr)}</div>
-        <div class="p" style="color:var(--ink)">De ônibus: ${busTo(c.pos).html}</div>
-        <div class="sa"><button class="btn" type="button" data-casa="${c.id}">${I.map} Como chegar</button>
-          <a class="btn" href="${symplaLink(c)}" target="_blank" rel="noopener">Ingressos ↗</a>
-          <a class="btn" href="${igLink(c)}" target="_blank" rel="noopener">Instagram ↗</a></div></article>`).join(""));
-      setHTML($("#cNote"), "Cheers, Sympla e Instagram não deixam outros apps lerem a agenda, então os botões abrem a página certa. Quando cada casa cadastrar as festas aqui no app, elas aparecem nesta lista com data e hora.");
+      if (!items.length) html += waitBox("Nenhuma festa confirmada ainda", D.events ? "A agenda só mostra festas e eventos com data confirmada por uma fonte (Instagram das casas, Sympla, Cheers ou prefeitura)." : D.online === false ? "Sem conexão com o servidor do app agora." : "Carregando…");
+      const pe = (D.events && D.events.news) || [];
+      if (pe.length) html += `<div class="month">Programação divulgada pela prefeitura</div>` + pe.slice(0, 6).map(n => newsCard({ ...n, url: n.source.url, date: n.postedAt, summary: n.text, kind: "evento" })).join("");
+      setHTML($("#cList"), html);
+      setHTML($("#cNote"), "Cada festa mostra de onde veio a informação. Toque para abrir o post ou a página do ingresso.");
+    } else if (t === "casas") {
+      const venues = (D.events && D.events.venues) || [];
+      setHTML($("#cList"), `<div class="month">Onde mais procurar</div><div class="apps">${FESTA_APPS.map(a => `<a class="panel ap" href="${a.url}" target="_blank" rel="noopener"><b>${esc(a.name)} ${I.ext}</b><span>${esc(a.sub)}</span></a>`).join("")}</div>
+        <div class="month">Casas</div>` + (venues.length ? venues.map(v => {
+          const evs = items.filter(e => e.venue === v.id), bt = busTo(v.pos);
+          return `<article class="panel cs" style="--cc:var(--c-cult)"><button type="button" class="h" data-venue="${esc(v.id)}"><div class="lg">${esc(v.name.slice(0, 2).toUpperCase())}</div><div><div class="t">${esc(v.name)}</div><div class="p">${esc(v.kind || "")} · ${esc(v.addr || "")}</div></div></button>
+            ${evs.length ? evs.slice(0, 3).map(e => `<button type="button" class="link" data-ev="${esc(e.id)}">${esc(dayLabel(evStart(e), now))}: ${esc(e.title)}</button>`).join("") : '<div class="p">Nenhuma festa confirmada pelas fontes.</div>'}
+            ${bt ? `<div class="p" style="color:var(--ink)">De ônibus: ${bt.html}</div>` : ""}
+            <div class="sa">${v.instagram ? extA("https://www.instagram.com/" + v.instagram + "/", "Instagram") : ""}<button class="btn" type="button" data-venue="${esc(v.id)}">${I.map} Detalhes</button></div></article>`;
+        }).join("") : waitBox("Carregando casas…", "")));
+      setHTML($("#cNote"), "As festas das casas entram sozinhas quando a casa tem Instagram profissional ligado ao app ou token do Sympla, ou quando a equipe cadastra com o link do Cheers.");
     } else {
-      setHTML($("#cList"), (nAv.length ? stat + nAv.slice(0, 12).map(newsCard).join("") : "") +
-        (avs.length ? `<div class="month">Ônibus</div>` + avs.map(a => `<article class="panel av" style="--sev:${cv(SEV[a.level].c)}">
-        <div class="h"><span class="sev">${SEV[a.level].name}</span>${a.lines.length ? LINES.filter(l => a.lines.includes(l.id)).map(l => `<span class="chip" style="--c:${cv(l.color)}">${l.code}</span>`).join("") : '<span class="tag">todas as linhas</span>'}<span class="tag">exemplo</span></div>
-        <div class="t">${esc(a.title)}</div><div class="x">${esc(a.text)}</div>
-        <div class="note">Até ${pd(a.to).getDate()} de ${MESES[pd(a.to).getMonth()]}</div></article>`).join("") : "") ||
-        stat + '<p class="panel empty" style="padding:16px">Nenhum aviso no momento.</p>');
-      setHTML($("#cNote"), "Avisos da prefeitura sobre trânsito, obras, ônibus e Defesa Civil aparecem aqui automaticamente.");
+      const k = state.prefKind;
+      setHTML($("#cChips"), [["todas", "Tudo"], ["aviso", "Avisos"], ["evento", "Eventos"], ["noticia", "Notícias"]].map(([v, l]) => `<button class="fc" type="button" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join(""));
+      const list = news.filter(n => k === "todas" || n.kind === k);
+      setHTML($("#cList"), upd("Site da prefeitura", D.news && D.news.at) + (list.length ? list.slice(0, 30).map(newsCard).join("")
+        : waitBox(news.length ? "Nada nesta categoria agora" : "Notícias da prefeitura", news.length ? "" : D.online === false ? "Sem conexão com o servidor do app agora." : "Carregando as notícias do site oficial…")));
+      setHTML($("#cNote"), "Lido direto de riogrande.rs.gov.br. Avisos são notícias sobre trânsito, obras, ônibus e Defesa Civil.");
     }
   },
 };
@@ -1144,33 +1226,37 @@ const Cidade = {
 /* ================================================================
    EMBAIXADOR
    ================================================================ */
-function embNext(dir, now) { const t = nowMin(now), dep = EMB[dir][dayKey(now)].map(hm).find(d => d >= t - 0.5); return dep == null ? null : { dep, eta: dep - t }; }
-const durTxt = m => { m = Math.floor(m); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0"); };
+function embNext(ic, dir, now) { const t = nowMin(now), list = (ic.dirs[dir][dayKey(now)] || []).map(hm), dep = list.find(d => d >= t - 0.5); return dep == null ? null : { dep, eta: dep - t }; }
+const durTxt = m => { m = Math.floor(m); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + pad(m % 60); };
 const Emb = {
   mount() {
-    $("#v-embaixador").innerHTML = `<div class="wrap">${head("EMB", "Embaixador", `Rio Grande ⇄ Pelotas · cerca de ${EMB.duration} min`, "background:var(--emb);color:#fff;font-size:13px")}
-      <div class="seg" role="group" aria-label="Sentido" id="eDir"></div><div class="panel board" id="eBoard"></div>
-      <div class="chips" role="group" aria-label="Dia" id="eDays"></div><div class="times" id="eTimes"></div>
-      <p class="note">Horários de exemplo. Antes de viajar, confirme na rodoviária ou com a empresa.</p></div>`;
-    $("#eDir").onclick = e => { const b = e.target.closest("[data-dir]"); if (b) { state.embDir = b.dataset.dir; store.set("embDir", state.embDir); this.update(); } };
-    $("#eDays").onclick = e => { const b = e.target.closest("[data-day]"); if (b) { state.embDay = b.dataset.day; this.update(); } };
+    $("#v-embaixador").innerHTML = `<div class="wrap" id="eWrap"></div>`;
+    $("#eWrap").onclick = e => {
+      const d = e.target.closest("[data-dir]"); if (d) { state.embDir = d.dataset.dir; store.set("embDir", state.embDir); this.update(); }
+      const y = e.target.closest("[data-day]"); if (y) { state.embDay = y.dataset.day; this.update(); }
+    };
     this.mounted = true;
   },
   update() {
-    const now = new Date(), today = dayKey(now), day = state.embDay || today, R = EMB[state.embDir], list = R[day].map(hm), t = nowMin(now);
+    const ic = D.intercity && D.intercity.dirs ? D.intercity : null;
+    const top = head("EMB", "Embaixador", ic ? `Rio Grande ⇄ Pelotas · cerca de ${ic.duration} min` : "Rio Grande ⇄ Pelotas", "background:var(--emb);color:#fff;font-size:13px");
+    if (!ic) { setHTML($("#eWrap"), top + waitBox("Horários oficiais ainda não cadastrados", D.online === false ? "Sem conexão com o servidor do app agora." : "Os horários do Embaixador entram aqui pelo painel, sempre com o link da fonte oficial. Até lá, confirme na rodoviária ou com a empresa.")); return; }
+    const now = new Date(), today = dayKey(now), day = state.embDay || today, R = ic.dirs[state.embDir], list = (R[day] || []).map(hm), t = nowMin(now);
     const isToday = day === today, nxt = isToday ? list.find(d => d >= t - 0.5) : null;
-    setHTML($("#eDir"), `<button type="button" data-dir="ida" aria-pressed="${state.embDir === "ida"}">Rio Grande → Pelotas</button><button type="button" data-dir="volta" aria-pressed="${state.embDir === "volta"}">Pelotas → Rio Grande</button>`);
-    setHTML($("#eBoard"), isToday ? (nxt != null
-      ? `<div><div class="eyebrow">Próximo · ${esc(R.where)}</div><div class="big">${fmt(nxt)}</div></div><div class="in">${nxt - t < 1 ? "SAINDO" : "EM " + durTxt(nxt - t).toUpperCase()}</div>`
-      : `<div><div class="eyebrow">Hoje</div><div style="font-size:18px;font-weight:600">Sem mais saídas hoje.</div></div><div class="in">AMANHÃ ${EMB[state.embDir][dayKey(new Date(Date.now() + 864e5))][0]}</div>`)
-      : `<div><div class="eyebrow">${DAYNAMES[day]} · ${esc(R.where)}</div><div style="font-size:18px;font-weight:600">${list.length} saídas, de ${fmt(list[0])} a ${fmt(list[list.length - 1])}</div></div>`);
-    setHTML($("#eDays"), ["u", "s", "d"].map(k => `<button class="fc" type="button" data-day="${k}" aria-pressed="${k === day}">${DAYNAMES[k]}${k === today ? " · hoje" : ""}</button>`).join(""));
-    setHTML($("#eTimes"), list.map(d => `<div class="time${isToday && d < t - 0.5 ? " past" : ""}${d === nxt ? " next" : ""}">${fmt(d)}</div>`).join(""));
+    const tom = (ic.dirs[state.embDir][dayKey(addDays(now, 1))] || [])[0];
+    setHTML($("#eWrap"), top + `<div class="seg" role="group" aria-label="Sentido"><button type="button" data-dir="ida" aria-pressed="${state.embDir === "ida"}">Rio Grande → Pelotas</button><button type="button" data-dir="volta" aria-pressed="${state.embDir === "volta"}">Pelotas → Rio Grande</button></div>
+      <div class="panel board">${isToday ? (nxt != null
+        ? `<div><div class="eyebrow">Próximo · ${esc(R.where)}</div><div class="big">${fmt(nxt)}</div></div><div class="in">${nxt - t < 1 ? "SAINDO" : "EM " + durTxt(nxt - t).toUpperCase()}</div>`
+        : `<div><div class="eyebrow">Hoje</div><div style="font-size:18px;font-weight:600">Sem mais saídas hoje.</div></div><div class="in">${tom ? "AMANHÃ " + tom : ""}</div>`)
+        : `<div><div class="eyebrow">${DAYNAMES[day]} · ${esc(R.where)}</div><div style="font-size:18px;font-weight:600">${list.length ? `${list.length} saídas, de ${fmt(list[0])} a ${fmt(list[list.length - 1])}` : "Sem saídas"}</div></div>`}</div>
+      <div class="chips" role="group" aria-label="Dia">${["u", "s", "d"].map(k => `<button class="fc" type="button" data-day="${k}" aria-pressed="${k === day}">${DAYNAMES[k]}${k === today ? " · hoje" : ""}</button>`).join("")}</div>
+      <div class="times">${list.map(d => `<div class="time${isToday && d < t - 0.5 ? " past" : ""}${d === nxt ? " next" : ""}">${fmt(d)}</div>`).join("")}</div>
+      <p class="note">Fonte: ${extA(ic.sourceUrl, "horário oficial", "link")} · conferido ${ago(ic.updatedAt)}.</p>`);
   },
 };
 
 /* ================================================================
-   NAVEGAÇÃO E RELÓGIO
+   NAVEGAÇÃO, ATUALIZAÇÃO E RELÓGIO
    ================================================================ */
 const VIEWS = { inicio: Inicio, onibus: Onibus, mapa: MapV, cidade: Cidade, embaixador: Emb };
 function go(v, fromHash) {
@@ -1185,8 +1271,11 @@ function go(v, fromHash) {
   V.update(); tickClock();
   if (!fromHash && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
 }
+function remountAll() { fixMyStop(); if (Inicio.mounted) Inicio.mountLines(); MapV.buildNet(); if (MapV.map) MapV.fitAll(true); refreshAll(); }
+function refreshAll() { if (state.view) VIEWS[state.view].update(); }
 function tickClock() { const s = fmt(nowMin(new Date())); $$(".ck").forEach(e => e.textContent = s); }
 $$(".tab").forEach(b => b.onclick = () => go(b.dataset.v));
+document.addEventListener("click", e => { if (e.target.closest("[data-fontes]")) openFontes(); });
 addEventListener("hashchange", () => go(location.hash.slice(1), true));
 addEventListener("keydown", e => {
   if (e.key === "Escape") closeSheet();
@@ -1200,10 +1289,16 @@ setInterval(() => {
   if (sheetKind === "stop") setHTML($("#shRows"), stopBody(sheetId, now));
   if (sheetKind === "bus") {
     const b = Provider.buses(now).find(x => x.id === sheetId);
-    if (b) { setHTML($("#shNexts"), nextsHTML(busAhead(b, nowMin(now)).slice(0, 5))); const w = $("#shWhere"); if (w) w.textContent = busWhere(b, nowMin(now)).text; }
+    if (b) { setHTML($("#shNexts"), nextsHTML(Live.ahead(b, +now).slice(0, 6))); const w = $("#shWhere"); if (w) w.textContent = busWhere(b, now).text; setHTML($("#shMeta"), busMeta(b)); }
   }
 }, 1000);
+// rastreio a cada 10 s, cidade a cada 5 min, linhas a cada 6 h e quando o app volta para a frente
+setInterval(() => { if (!document.hidden) loadLive(); }, 10e3);
+setInterval(() => { if (!document.hidden) loadCity(); }, 5 * 60e3);
+setInterval(() => { if (!document.hidden) loadBundle(); }, 6 * 3600e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadLive(); if (Date.now() - (D._cityAt || 0) > 60e3) { D._cityAt = Date.now(); loadCity(); } } });
 go(location.hash.slice(1) || "inicio", true);
+loadBundle().then(loadLive); loadCity();
 </script>
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>
 </body></html>

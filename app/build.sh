@@ -17,5 +17,8 @@ mkdir -p dist
 } > dist/index.html
 # Leaflet local (o app funciona sem depender do CDN)
 sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js#leaflet.js#' dist/index.html
+# Endereço do servidor de dados (API_URL=https://... ./build.sh). Vazio = mesmo endereço do app.
+API_URL="${API_URL:-}"
+[ -n "$API_URL" ] && sed -i "s|\"__API__\"|\"${API_URL%/}\"|" dist/index.html
 cp manifest.webmanifest sw.js icon.svg vendor/leaflet.js dist/
 echo "ok: dist/index.html"

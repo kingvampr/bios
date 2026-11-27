@@ -1,0 +1,38 @@
+[
+  {
+    "id": "gold",
+    "name": "Gold Lounge",
+    "kind": "Casa de festas",
+    "addr": "Rua Dr. José Dias Jr., 226 · Cassino",
+    "pos": [-32.1716, -52.1698],
+    "instagram": null,
+    "sources": ["https://cnpj.biz/55067123000131", "https://www.sympla.com.br/evento/natal-gold/3238586"]
+  },
+  {
+    "id": "lambe",
+    "name": "Lambe",
+    "kind": "Festa e bloco de Carnaval",
+    "addr": "Espaço Lambe · Rua Dr. Sérgio Daniel Freire, 268 · Cassino",
+    "pos": [-32.1701, -52.1656],
+    "instagram": null,
+    "sources": ["https://www.facebook.com/espacolambe/"]
+  },
+  {
+    "id": "salento",
+    "name": "Salento",
+    "kind": "Casa de shows",
+    "addr": "Av. Rio Grande, 634 · Cassino",
+    "pos": [-32.1840, -52.1593],
+    "instagram": null,
+    "sources": ["https://www.sympla.com.br/evento/sunset-sessions/2299858"]
+  },
+  {
+    "id": "orla",
+    "name": "Pub da Orla",
+    "kind": "Pub",
+    "addr": "Rua Visconde de Mauá, 1251 · Centro",
+    "pos": [-32.0374, -52.1157],
+    "instagram": null,
+    "sources": ["https://www.facebook.com/p/Pub-da-Orla-61556098161345/"]
+  }
+]
