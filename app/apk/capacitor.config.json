@@ -1,0 +1,6 @@
+{
+  "appId": "br.app.naparada",
+  "appName": "Na Parada",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

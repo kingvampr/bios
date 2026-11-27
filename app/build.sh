@@ -15,5 +15,7 @@ mkdir -p dist
   echo '<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>'
   echo '</body></html>'
 } > dist/index.html
-cp manifest.webmanifest sw.js icon.svg dist/
+# Leaflet local (o app funciona sem depender do CDN)
+sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js#leaflet.js#' dist/index.html
+cp manifest.webmanifest sw.js icon.svg vendor/leaflet.js dist/
 echo "ok: dist/index.html"

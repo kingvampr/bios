@@ -152,7 +152,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* tabs */
 .tabs {
-  display: grid; grid-template-columns: repeat(3, 1fr); background: var(--surface); border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--line);
   padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px);
   position: relative; z-index: 1700;
 }
@@ -160,7 +160,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tab svg { width: 24px; height: 24px; }
 .tab[aria-selected="true"] { color: var(--ink); }
 .tab[aria-selected="true"] .ico { background: var(--sign); color: var(--sign-ink); }
-.tab .ico { border-radius: 999px; padding: 2px 16px; display: grid; place-items: center; }
+.tab .ico { border-radius: 999px; padding: 2px 14px; display: grid; place-items: center; }
 
 /* map */
 #v-mapa { position: relative; overflow: hidden; }
@@ -232,11 +232,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: fixed; z-index: 2000; left: 50%; transform: translateX(-50%); bottom: calc(var(--tab-h) + 16px + env(safe-area-inset-bottom, 0px));
   background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 10px; max-width: min(92vw, 460px); font-size: 14px; box-shadow: var(--shadow);
 }
+.bus-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+.bus-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.bus-row { width: 100%; background: none; border: 0; border-top: 1px solid var(--line); text-align: left; padding: 12px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 4px 12px; align-items: center; }
+.bus-list li:first-child .bus-row { border-top: 0; }
+.bus-row .ln { font-weight: 700; }
+.bus-row .dir { font-weight: 600; color: var(--ink); }
+.bus-row .at { grid-column: 2 / 4; color: var(--muted); font-size: 14px; }
+.bus-row .car { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.bus-row .bi { width: 34px; height: 34px; border-radius: 8px; background: var(--c); color: #fff; display: grid; place-items: center; grid-row: 1 / 3; align-self: start; }
+.bus-row .bi svg { width: 20px; height: 20px; }
 @media (prefers-reduced-motion: reduce) { .bus { transition: none; } }
 </style>
 
 <div id="app">
   <main class="view" id="v-agora" role="tabpanel" aria-labelledby="t-agora"></main>
+  <main class="view" id="v-onibus" role="tabpanel" aria-labelledby="t-onibus" hidden></main>
   <main class="view" id="v-mapa" role="tabpanel" aria-labelledby="t-mapa" hidden>
     <div id="map" aria-label="Mapa das linhas"></div>
     <div class="map-chips" id="mapChips"></div>
@@ -251,6 +262,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
     <button class="tab" id="t-agora" role="tab" data-v="agora" type="button">
       <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Agora
     </button>
+    <button class="tab" id="t-onibus" role="tab" data-v="onibus" type="button">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h7"/><circle cx="18" cy="15" r="3"/><path d="M18 18v3"/></svg></span>Ônibus
+    </button>
     <button class="tab" id="t-mapa" role="tab" data-v="mapa" type="button">
       <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg></span>Mapa
     </button>
@@ -261,7 +275,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 </div>
 <div id="layer"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="leaflet.js"></script>
 <script>
 "use strict";
 /* ================================================================
@@ -281,6 +295,7 @@ function fmt(min) { min = Math.round(min) % 1440; return String(Math.floor(min /
 const STOPS = {
   centro:    { name: "Centro · Praça Tamandaré", short: "Centro", pos: [-32.0336, -52.0990] },
   rodov:     { name: "Rodoviária", pos: [-32.0392, -52.1060] },
+  pvargas:   { name: "Av. Presidente Vargas", short: "Pres. Vargas", pos: [-32.0468, -52.1185] },
   marinha:   { name: "Parque Marinha", pos: [-32.0545, -52.1330] },
   italia:    { name: "Av. Itália", pos: [-32.0650, -52.1500] },
   furg:      { name: "FURG · Carreiros", short: "FURG", pos: [-32.0745, -52.1650] },
@@ -295,14 +310,14 @@ const STOPS = {
 // "sched": saídas das duas pontas (u = dia útil, s = sábado, d = domingo/feriado).
 const LINES = [
   {
-    id: "cassino", code: "C1", cls: "l1", color: "var(--l1)", name: "Centro ⇄ Cassino", duration: 45,
-    path: ["centro", [-32.0362, -52.1022], "rodov", [-32.0468, -52.1185], "marinha", "italia", [-32.0700, -52.1580], "furg",
+    id: "cassino", code: "C1", cls: "l1", color: "var(--l1)", name: "Cassino · Pres. Vargas", duration: 45, fleetBase: 2101,
+    path: ["centro", [-32.0362, -52.1022], "rodov", "pvargas", "marinha", "italia", [-32.0700, -52.1580], "furg",
            [-32.0850, -52.1690], "trevo", "bolaxa", [-32.1550, -52.1715], "cassEntr", "cassAv", "cassPraia"],
     sched: { u: every("05:20", "23:40", 20), s: every("05:40", "23:40", 30), d: every("06:00", "23:00", 40) },
   },
   {
-    id: "furg", code: "F2", cls: "l2", color: "var(--l2)", name: "Centro ⇄ FURG", duration: 25,
-    path: ["centro", [-32.0362, -52.1022], "rodov", [-32.0468, -52.1185], "marinha", "italia", [-32.0700, -52.1580], "furg"],
+    id: "furg", code: "F2", cls: "l2", color: "var(--l2)", name: "FURG · Carreiros", duration: 25, fleetBase: 3201,
+    path: ["centro", [-32.0362, -52.1022], "rodov", "pvargas", "marinha", "italia", [-32.0700, -52.1580], "furg"],
     sched: { u: every("06:00", "23:00", 15), s: every("06:30", "22:30", 30), d: every("07:00", "22:00", 45) },
   },
 ];
@@ -367,16 +382,31 @@ const km = v => v < 1 ? Math.round(v * 1000 / 10) * 10 + " m" : v.toFixed(1).rep
 const dayKey = d => { const w = d.getDay(); return w === 0 ? "d" : w === 6 ? "s" : "u"; };
 const nowMin = d => d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
 
+// onde o ônibus está: entre qual parada e qual, e quanto falta pra próxima
+function busWhere(b, t) {
+  const L = b.line, ord = b.dir === "ida" ? L.stops : [...L.stops].reverse();
+  const sf = s => b.dir === "ida" ? s.f : 1 - s.f;
+  const nextI = ord.findIndex(s => sf(s) > b.p + 1e-6);
+  if (nextI < 0) return { text: "chegando no ponto final", next: null };
+  const next = ord[nextI], prev = ord[nextI - 1];
+  const eta = Math.max(0, b.dep + sf(next) * L.duration - t);
+  const text = eta < 1 ? "chegando em " + stopName(next.id)
+    : prev && b.p - sf(prev) < 0.01 ? "saindo de " + stopName(prev.id)
+    : prev ? "entre " + shortName(prev.id) + " e " + shortName(next.id) : "saindo de " + stopName(next.id);
+  return { text, next, eta };
+}
+
 const Provider = {
   buses(now) {
     const t = nowMin(now), k = dayKey(now), out = [];
-    for (const L of LINES) for (const dir of ["ida", "volta"]) for (const dep of L.sched[k]) {
+    for (const L of LINES) for (const dir of ["ida", "volta"]) L.sched[k].forEach((dep, i) => {
       const p = (t - dep) / L.duration;
       if (p >= 0 && p <= 1) {
         const f = dir === "ida" ? p : 1 - p;
-        out.push({ line: L, dir, dep, f, pos: posAt(L, f) });
+        const fleet = Math.max(2, Math.ceil(L.duration * 2 / 15));
+        out.push({ id: L.id + dir + dep, car: L.fleetBase + ((i * 2 + (dir === "volta" ? 1 : 0)) % fleet), line: L, dir, dep, f, p, pos: posAt(L, f) });
       }
-    }
+    });
     return out;
   },
   arrivals(stopId, now, horizon = 150) {
@@ -535,12 +565,60 @@ function lineCard(L, buses) {
 }
 
 /* ================================================================
+   TELA: ÔNIBUS — todos os que estão rodando agora
+   ================================================================ */
+state.busLine = "todas";
+function renderOnibus() {
+  const now = new Date(), t = nowMin(now);
+  const all = Provider.buses(now);
+  const list = all.filter(b => state.busLine === "todas" || b.line.id === state.busLine)
+    .sort((a, b) => a.line.code.localeCompare(b.line.code) || a.dir.localeCompare(b.dir) || b.p - a.p);
+  const sc = $("#v-onibus").scrollTop;
+  $("#v-onibus").innerHTML = `<div class="wrap">
+    <header class="top"><div class="brand"><div class="brand-mark">${all.length}</div>
+      <div><h1>Rodando agora</h1><small>${all.length} ônibus em ${LINES.length} linhas</small></div></div>
+      <div class="clock">${fmt(t)}</div></header>
+    <div class="bus-filter" role="group" aria-label="Linha">
+      <button class="fchip" type="button" data-bl="todas" aria-pressed="${state.busLine === "todas"}" style="--c:var(--ink)">Todas</button>
+      ${LINES.map(L => `<button class="fchip" type="button" data-bl="${L.id}" aria-pressed="${state.busLine === L.id}" style="--c:${L.color}"><i></i>${L.code} ${esc(L.name)}</button>`).join("")}
+    </div>
+    ${list.length ? `<ul class="bus-list">${list.map(b => {
+      const w = busWhere(b, t);
+      return `<li><button class="bus-row" type="button" data-bus="${b.id}" style="--c:${b.line.color}">
+        <span class="bi">${BUS_SVG}</span>
+        <span><span class="ln">${b.line.code} ${esc(b.line.name)}</span><br><span class="dir">indo para ${esc(shortName(b.dir === "ida" ? b.line.last : b.line.first))}</span></span>
+        <span class="car">carro<br><b>${b.car}</b></span>
+        <span class="at">${esc(w.text)}${w.next && w.eta >= 1 ? ` · ${esc(shortName(w.next.id))} em ${Math.round(w.eta)} min` : ""}</span>
+      </button></li>`; }).join("")}</ul>`
+      : `<p class="empty" style="background:var(--surface);border-radius:14px">Nenhum ônibus rodando agora nesta linha.</p>`}
+    <p class="note">Toque num ônibus para ver no mapa e acompanhar. Posições simuladas pela tabela até haver acesso ao rastreio oficial.</p>
+  </div>`;
+  $("#v-onibus").scrollTop = sc;
+  document.querySelectorAll("[data-bl]").forEach(b => b.onclick = () => { state.busLine = b.dataset.bl; renderOnibus(); });
+  document.querySelectorAll("[data-bus]").forEach(b => b.onclick = () => followBus(b.dataset.bus));
+}
+let follow = null;
+function followBus(id) {
+  const b = Provider.buses(new Date()).find(x => x.id === id); if (!b) return;
+  state.filter[b.line.id] = true; store.set("filter", state.filter);
+  go("mapa");
+  follow = id;
+  if (!map) return;
+  applyFilter(); updateBuses();
+  document.querySelector(`.fchip[data-line="${b.line.id}"]`)?.setAttribute("aria-pressed", "true");
+  map.flyTo(b.pos, 15, { duration: .6 });
+  setTimeout(() => showBus(id), 650);
+  toast("Acompanhando o carro " + b.car + ". Arraste o mapa para parar.");
+}
+
+/* ================================================================
    TELA: MAPA
    ================================================================ */
 let map, layers = {}, busMarkers = new Map(), stopMarkers = {}, youMarker, youAcc;
 function initMap() {
   if (map || !window.L) { if (!window.L) $("#map").innerHTML = '<p class="empty" style="padding:24px">Não consegui carregar o mapa. Verifique a internet e abra de novo.</p>'; return; }
   map = L.map("map", { zoomControl: false, attributionControl: true }).setView([-32.10, -52.14], 12);
+  map.on("dragstart", () => { if (follow) { follow = null; toast("Parou de acompanhar."); } });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
   for (const Ln of LINES) {
     layers[Ln.id] = L.layerGroup().addTo(map);
@@ -573,7 +651,7 @@ function updateBuses() {
   const now = new Date(), seen = new Set();
   for (const b of Provider.buses(now)) {
     if (state.filter[b.line.id] === false) continue;
-    const key = b.line.id + b.dir + b.dep; seen.add(key);
+    const key = b.id; seen.add(key);
     let m = busMarkers.get(key);
     if (!m) {
       m = L.marker(b.pos, { icon: L.divIcon({ className: "bus-icon", iconSize: [30, 30], html: `<div class="bus-m" style="--c:${b.line.color}">${b.line.code}</div>` }), zIndexOffset: 500 }).addTo(map);
@@ -583,18 +661,13 @@ function updateBuses() {
     m._bus = b;
   }
   for (const [k, m] of busMarkers) if (!seen.has(k)) { m.remove(); busMarkers.delete(k); }
+  if (follow) { const m = busMarkers.get(follow); if (m) map.panTo(m.getLatLng(), { animate: true }); else follow = null; }
 }
 function showBus(key) {
   const m = busMarkers.get(key); if (!m) return;
-  const b = m._bus, L0 = b.line, t = nowMin(new Date());
-  const ahead = (b.dir === "ida" ? L0.stops.filter(s => s.f > b.f) : L0.stops.filter(s => s.f < b.f).reverse())[0];
-  let next = "";
-  if (ahead) {
-    const sf = b.dir === "ida" ? ahead.f : 1 - ahead.f;
-    const eta = b.dep + sf * L0.duration - t;
-    next = `<br>Próxima parada: <b>${esc(stopName(ahead.id))}</b> em ${Math.max(0, Math.round(eta))} min`;
-  }
-  m.bindPopup(`<b>${L0.code} ${esc(destLabel(L0, b.dir))}</b><br>Saiu às ${fmt(b.dep)}${next}`).openPopup();
+  const b = m._bus, L0 = b.line, w = busWhere(b, nowMin(new Date()));
+  const next = w.next ? `<br>Próxima parada: <b>${esc(stopName(w.next.id))}</b> em ${Math.round(w.eta)} min` : "";
+  m.bindPopup(`<b>${L0.code} ${esc(L0.name)}</b> · carro ${b.car}<br>Indo para ${esc(shortName(b.dir === "ida" ? L0.last : L0.first))}<br>${esc(w.text)}${next}`).openPopup();
 }
 function focusLine(id) {
   const Ln = LINES.find(l => l.id === id);
@@ -737,7 +810,7 @@ function durTxt(m) { m = Math.floor(m); return m < 60 ? m + " min" : Math.floor(
 /* ================================================================
    NAVEGAÇÃO
    ================================================================ */
-const VIEWS = ["agora", "mapa", "embaixador"];
+const VIEWS = ["agora", "onibus", "mapa", "embaixador"];
 function go(v, fromHash) {
   if (!VIEWS.includes(v)) v = "agora";
   state.view = v; closeSheet();
@@ -747,6 +820,8 @@ function go(v, fromHash) {
   }
   if (v === "agora") renderAgora();
   if (v === "embaixador") renderEmb();
+  if (v === "onibus") renderOnibus();
+  if (v !== "mapa") follow = null;
   if (v === "mapa") { initMap(); setTimeout(() => map && map.invalidateSize(), 0); }
   if (!fromHash && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch { location.hash = v; } }
 }
@@ -762,6 +837,7 @@ setInterval(() => {
   if (document.hidden) return;
   if (state.view === "agora" && !$(".sheet")) renderAgora();
   if (state.view === "embaixador") renderEmb();
+  if (state.view === "onibus") renderOnibus();
   if (state.view === "mapa") { updateBuses(); if (sheetStop) { const ul = $(".sheet .arrivals"); if (ul) ul.innerHTML = arrivalRows(sheetStop, new Date(), 5); } }
 }, 2000);
 

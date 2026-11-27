@@ -1,0 +1,15 @@
+{
+  "name": "na-parada-apk",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "sync": "rm -rf www && cp -r ../dist www && rm -f www/sw.js && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  }
+}

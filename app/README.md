@@ -4,6 +4,7 @@ Protótipo de um app melhor para acompanhar os ônibus de Rio Grande (RS).
 
 - **Agora**: abre direto na sua parada, com os próximos ônibus e os minutos que faltam. Embaixo, cada linha aparece como uma faixa com os ônibus andando (▲ ida, ▼ volta). Tocar numa bolinha da faixa troca a sua parada.
 - **Mapa**: linhas, paradas e ônibus. O botão "Perto de mim" acha a parada mais próxima pelo GPS e centraliza o mapa nela e em você.
+- **Ônibus**: lista de todos os ônibus rodando agora (linha, para onde vai, entre quais paradas, carro). Tocar num deles abre o mapa acompanhando o ônibus.
 - **Embaixador**: horários Rio Grande ⇄ Pelotas, com contagem até a próxima saída.
 
 ## Importante
@@ -15,3 +16,8 @@ Para virar app de verdade, precisa:
 ## Rodar
 - `app.html` é o código-fonte.
 - `./build.sh` gera `dist/` (versão instalável no celular). Publique `dist/` em qualquer hospedagem com HTTPS (ex.: GitHub Pages) e use "Adicionar à tela inicial".
+
+## APK (Android)
+`NaParada.apk` é a versão de teste (debug) para instalar direto no celular.
+Para gerar de novo: `./build.sh && cd apk && npm install && npm run sync && cd android && ./gradlew assembleDebug`
+(precisa do Android SDK; o APK sai em `apk/android/app/build/outputs/apk/debug/`).
