@@ -1,5 +1,5 @@
 // Guarda o app no aparelho para abrir rápido, mesmo com internet fraca.
-const CACHE = "rgcv-v1";
+const CACHE = "rgcv-v2";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg",
   "./leaflet.js"];
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())));
