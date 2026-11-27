@@ -1,0 +1,10 @@
+{
+  "name": "Na Parada · Rio Grande",
+  "short_name": "Na Parada",
+  "start_url": "./#agora",
+  "display": "standalone",
+  "background_color": "#eef1f5",
+  "theme_color": "#12305a",
+  "lang": "pt-BR",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
