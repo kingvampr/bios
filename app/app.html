@@ -226,6 +226,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mbtn svg { width: 22px; height: 22px; }
 .mbtn.on { background: var(--sign); color: var(--sign-ink); border-color: var(--sign); }
 .leaflet-container { font-family: var(--f-body); background: var(--bg); }
+.leaflet-container img.leaflet-tile { mix-blend-mode: normal; }
+.leaflet-tile-pane { filter: saturate(.8) contrast(.96); }
+.tdark .leaflet-tile-pane { filter: invert(1) hue-rotate(185deg) brightness(.92) contrast(.88) saturate(.45); }
+.nw { text-decoration: none; color: inherit; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; text-align: left; width: 100%; }
+.nw .t { font-weight: 700; line-height: 1.3; }
+.nw .m { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.src { display: inline-flex; align-items: center; gap: 6px; font-family: var(--f-hud); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ok, #4fd98a); }
+.src::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.cs { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.cs .h { display: flex; align-items: center; gap: 12px; }
+.cs .lg { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--cc); color: #111; font-family: var(--f-hud); font-weight: 700; font-size: 18px; flex: none; }
+.cs .t { font-weight: 700; font-size: 17px; font-family: var(--f-hud); letter-spacing: .02em; }
+.cs .p { color: var(--muted); font-size: 13px; }
+.cs .x { font-size: 14px; line-height: 1.4; }
+.cs .sa { display: flex; gap: 8px; flex-wrap: wrap; }
+.cs .sa a { text-decoration: none; color: inherit; flex: 1 1 auto; padding: 9px 12px; }
 .leaflet-bottom.leaflet-left { bottom: calc(var(--dock-h) + 16px + env(safe-area-inset-bottom, 0px)); }
 .leaflet-control-attribution { background: var(--glass) !important; color: var(--muted) !important; font-size: 10px; border-radius: 6px; }
 .leaflet-control-attribution a { color: var(--muted) !important; }
@@ -387,6 +403,20 @@ const AVISOS = [
   { id: "fim-de-ano", level: "info", title: "Horários especiais de fim de ano", lines: [], from: "2026-11-20T00:00", to: "2027-01-02T23:59",
     text: "De 24/12 a 01/01 as linhas rodam com horário de domingo. No dia 31/12 há saídas extras para o Cassino até 02:00." },
 ];
+// Casas e festas mais conhecidas. Endereços conferidos em páginas públicas; "a confirmar" quando não achei.
+// A agenda de cada casa entra quando ela cadastrar as festas (Instagram não tem acesso aberto).
+const CASAS = [
+  { id: "lambe", name: "Lambe", c: "--c-festa", kind: "Festa · bloco de Carnaval", addr: "Espaço Lambe · Rua Sérgio Daniel Freire, 268",
+    desc: "Um dos nomes mais conhecidos da festa em Rio Grande: espaço próprio e bloco no Carnaval do Cassino." },
+  { id: "orla", name: "Orla", c: "--c-pref", kind: "Pub · Centro", addr: "Pub da Orla · Rua Visconde de Mauá, 1251",
+    desc: "Pub no Centro, perto da orla. Tem promoção de motorista da rodada." },
+  { id: "salento", name: "Salento", c: "--c-cult", kind: "Samba e pagode · Cassino", addr: "Av. Rio Grande, 634 · Cassino",
+    desc: "Rodas de samba e pagode na avenida principal do Cassino." },
+  { id: "gold", name: "Gold", c: "--warn", kind: "Festa", addr: "", desc: "Festa muito procurada na cidade." },
+  { id: "cheers", name: "Cheers", c: "--c-esp", kind: "Bar e festa", addr: "", desc: "Point conhecido da noite rio-grandina." },
+];
+// Fontes ao vivo da prefeitura. O app lê a página de notícias e separa o que é evento e o que é aviso.
+const PREF = { site: "https://www.riogrande.rs.gov.br", pages: ["https://www.riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias"] };
 const SEV = { info: { name: "INFO", c: "--you" }, alerta: { name: "ALERTA", c: "--warn" }, urgente: { name: "URGENTE", c: "--bad" } };
 const DAYNAMES = { u: "Dia útil", s: "Sábado", d: "Domingo" };
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
@@ -724,12 +754,10 @@ const MapV = {
   restyle() {
     if (!this.map) return;
     const dark = isDark();
-    if (this.tileDark !== dark) {
-      if (this.tiles) this.tiles.remove();
-      this.tiles = L.tileLayer(dark ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png" : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-        { maxZoom: 19, subdomains: "abcd", attribution: "© OpenStreetMap © CARTO" }).addTo(this.map);
-      this.tileDark = dark;
-    }
+    // Mapa do OpenStreetMap: não precisa de chave. No tema escuro o CSS escurece as imagens (.tdark).
+    if (!this.tiles) this.tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      { maxZoom: 19, attribution: "© OpenStreetMap", crossOrigin: false }).addTo(this.map);
+    if (this.tileDark !== dark) { this.map.getContainer().classList.toggle("tdark", dark); this.tileDark = dark; }
     const bg = tok("--bg"), ink = tok("--ink"), panel = tok("--panel");
     for (const ln of LINES) { const g = this.routes[ln.id]; g._case.setStyle({ color: bg }); g._line.setStyle({ color: tok(ln.color) }); }
     for (const id in this.stopMk) this.stopMk[id].setStyle(id === state.myStop ? { color: tok("--sign-ink"), fillColor: tok("--sign"), radius: 10 } : { color: ink, fillColor: panel, radius: STOPS[id].short ? 8 : 6 });
@@ -886,40 +914,124 @@ function locate(pick) {
 function gotPos(p) { state.me = { pos: [p.coords.latitude, p.coords.longitude], acc: p.coords.accuracy }; MapV.setYou(); }
 
 /* ================================================================
+   NOTÍCIAS DA PREFEITURA (ao vivo)
+   No APK o pedido sai pelo Android (CapacitorHttp), sem bloqueio de CORS.
+   No navegador o site da prefeitura costuma bloquear; aí fica o que já estava salvo.
+   ================================================================ */
+const RX_EV = /festa|festival|show|evento|carnaval|natal|r[eé]veillon|virada|feira|programa[cç][aã]o|apresenta|concerto|desfile|corrida|campeonato|torneio|copa|mostra|exposi[cç]|semana d|encontro|celebra|anivers[aá]rio|iemanj|navegantes|cultura|teatro|cinema|oficina|vacina|mutir[aã]o|sarau|baile|bloco|praia|ver[aã]o/i;
+const RX_AV = /interdi|desvio|tr[aâ]nsito|bloqueio|[oô]nibus|transporte|coletivo|linha|obra|alerta|defesa civil|falta d.[aá]gua|abastecimento|energia|temporal|ciclone|suspens|fechad|hor[aá]rio especial/i;
+const decodeEnt = t => t.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n));
+function parseNews(html, base) {
+  const out = new Map(), rx = /<a\b[^>]*href\s*=\s*["']([^"']*(?:\/noticia\/\d+|noticias\/detalhes\+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = rx.exec(html))) {
+    let href = decodeEnt(m[1]), url;
+    try { url = new URL(href, base); } catch { continue; }
+    if (!/riogrande\.rs\.gov\.br$/i.test(url.hostname)) continue;
+    url.protocol = "https:";
+    const idm = url.pathname.match(/\/noticia\/(\d+)/) || url.pathname.match(/detalhes\+([0-9a-f]+)/i); if (!idm) continue;
+    let title = url.searchParams.get("titulo") || decodeEnt(m[2].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+    if (!title || title.length < 12) { const slug = url.pathname.match(/,,([^/]+?)\.html/); if (slug) title = slug[1].replace(/-/g, " "); }
+    if (!title || title.length < 12) continue;
+    if (title === title.toUpperCase()) title = title.charAt(0) + title.slice(1).toLowerCase();
+    const near = html.slice(Math.max(0, m.index - 400), m.index + m[0].length + 400).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+    const date = near ? `${near[3]}-${near[2]}-${near[1]}` : "";
+    const id = idm[1], prev = out.get(id);
+    if (!prev || (title.length > prev.title.length)) out.set(id, { id, title, url: url.href, date: date || (prev && prev.date) || "" });
+  }
+  return [...out.values()].map(n => ({ ...n, ev: RX_EV.test(n.title), av: RX_AV.test(n.title) }));
+}
+const News = {
+  items: store.get("news", []), at: store.get("newsAt", 0), tried: 0, status: store.get("news", []).length ? "ok" : "idle",
+  async refresh(force) {
+    if (this.status === "loading" || (!force && (Date.now() - this.at < 30 * 60e3 || Date.now() - this.tried < 3 * 60e3))) return;
+    this.status = "loading"; this.tried = Date.now(); if (Cidade.mounted && state.view === "cidade") Cidade.update();
+    const got = new Map();
+    for (const u of PREF.pages) {
+      try {
+        const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+        const r = await fetch(u, { signal: ctl.signal, cache: "no-store" }); clearTimeout(to);
+        if (!r.ok) continue;
+        for (const n of parseNews(await r.text(), u)) if (!got.has(n.id)) got.set(n.id, n);
+      } catch (e) { /* sem internet ou bloqueado pelo navegador */ }
+    }
+    if (got.size) {
+      this.items = [...got.values()].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (+b.id || 0) - (+a.id || 0)).slice(0, 40);
+      this.at = Date.now(); store.set("news", this.items); store.set("newsAt", this.at); this.status = "ok";
+    } else this.status = this.items.length ? "stale" : "fail";
+    if (Cidade.mounted && state.view === "cidade") Cidade.update();
+    if (state.view === "inicio" && Inicio.mounted) Inicio.update();
+  },
+};
+const newsDate = n => { if (!n.date) return ""; const d = pd(n.date + "T12:00"); return `${d.getDate()} de ${MESES[d.getMonth()]}`; };
+function newsCard(n) {
+  return `<a class="panel nw" href="${esc(n.url)}" target="_blank" rel="noopener"><div class="m"><span class="src">Prefeitura</span>${n.date ? `<span>${newsDate(n)}</span>` : ""}</div>
+    <div class="t">${esc(n.title)}</div><div class="m">Ler no site da prefeitura ↗</div></a>`;
+}
+function newsStatus() {
+  const ago = News.at ? Math.round((Date.now() - News.at) / 60e3) : null;
+  if (News.status === "loading") return "Buscando no site da prefeitura…";
+  if (News.status === "fail") return `Não consegui ler o site da prefeitura agora. No app Android a busca é automática; aqui você pode abrir o <a class="link" href="${PREF.site}" target="_blank" rel="noopener">site da prefeitura</a>.`;
+  return ago == null ? "" : `Atualizado ${ago < 1 ? "agora" : ago < 60 ? `há ${ago} min` : `há ${Math.round(ago / 60)} h`}${News.status === "stale" ? " · sem conexão, mostrando o que estava salvo" : ""}.`;
+}
+const mapsLink = c => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((c.addr || c.name) + ", Rio Grande - RS");
+const igLink = c => "https://www.google.com/search?q=" + encodeURIComponent(c.name + " Rio Grande RS instagram");
+
+/* ================================================================
    CIDADE
    ================================================================ */
 const Cidade = {
   mount() {
     $("#v-cidade").innerHTML = `<div class="wrap">${head("RG", "Cidade", "Eventos, festas e avisos")}
       <div class="seg" role="group" aria-label="Seção" id="cSeg"></div><div class="chips" id="cCats" role="group" aria-label="Categoria"></div>
-      <div class="sec" id="cList"></div>
-      <p class="note">Eventos e avisos de exemplo. A agenda e os avisos reais entram aqui quando forem cadastrados pelo painel.</p></div>`;
+      <div class="sec" id="cList"></div><p class="note" id="cNote"></p></div>`;
     $("#cSeg").onclick = e => { const b = e.target.closest("[data-t]"); if (b) { state.cidTab = b.dataset.t; this.update(); $("#v-cidade").scrollTop = 0; } };
     $("#cCats").onclick = e => { const b = e.target.closest("[data-c]"); if (b) { state.evCat = b.dataset.c; this.update(); } };
-    $("#cList").onclick = e => { const b = e.target.closest("[data-ev]"); if (b) openEvent(b.dataset.ev); };
+    $("#cList").onclick = e => {
+      const b = e.target.closest("[data-ev]"); if (b) return openEvent(b.dataset.ev);
+      if (e.target.closest("#cRe")) News.refresh(true);
+    };
     this.mounted = true;
   },
   update() {
-    const now = new Date(), avs = activeAvisos(now);
-    setHTML($("#cSeg"), `<button type="button" data-t="eventos" aria-pressed="${state.cidTab === "eventos"}">Eventos</button>
-      <button type="button" data-t="avisos" aria-pressed="${state.cidTab === "avisos"}">Avisos ${avs.length ? `<span class="badge">${avs.length}</span>` : ""}</button>`);
-    $("#cCats").hidden = state.cidTab !== "eventos";
-    if (state.cidTab === "eventos") {
+    News.refresh();
+    const now = new Date(), avs = activeAvisos(now), nAv = News.items.filter(n => n.av), nEv = News.items.filter(n => n.ev && !n.av);
+    const nAvs = avs.length + nAv.length, t = state.cidTab;
+    setHTML($("#cSeg"), `<button type="button" data-t="eventos" aria-pressed="${t === "eventos"}">Eventos</button>
+      <button type="button" data-t="roles" aria-pressed="${t === "roles"}">Festas</button>
+      <button type="button" data-t="avisos" aria-pressed="${t === "avisos"}">Avisos ${nAvs ? `<span class="badge">${nAvs}</span>` : ""}</button>`);
+    $("#cCats").hidden = t !== "eventos";
+    const stat = `<div class="month" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Da prefeitura · ao vivo</span>
+      <button class="btn" type="button" id="cRe" style="padding:6px 10px;font-size:12px">${News.status === "loading" ? "…" : "Atualizar"}</button></div><p class="note">${newsStatus()}</p>`;
+    if (t === "eventos") {
       setHTML($("#cCats"), `<button class="fc" type="button" data-c="todos" aria-pressed="${state.evCat === "todos"}">Todos</button>` +
         Object.entries(CATS).map(([k, c]) => `<button class="fc" type="button" data-c="${k}" aria-pressed="${state.evCat === k}" style="--c:${cv(c.c)}"><i></i>${c.name}</button>`).join(""));
-      let html = "", last = "";
+      let html = "";
+      if (state.evCat === "todos" || state.evCat === "pref") html += stat + nEv.slice(0, 12).map(newsCard).join("");
+      let last = "";
       for (const e of upcoming(now).filter(e => state.evCat === "todos" || e.cat === state.evCat)) {
-        const s = pd(e.start), key = MESES_L[s.getMonth()] + " " + s.getFullYear();
+        const s = pd(e.start), key = "Agenda · " + MESES_L[s.getMonth()] + " " + s.getFullYear();
         if (key !== last) { html += `<div class="month">${key}</div>`; last = key; }
         html += evCard(e, now);
       }
       setHTML($("#cList"), html || '<p class="panel empty" style="padding:16px">Nenhum evento nesta categoria.</p>');
+      setHTML($("#cNote"), "As notícias vêm direto do site da prefeitura. Os eventos da agenda com a etiqueta “exemplo” são ilustrativos até a agenda oficial ser cadastrada.");
+    } else if (t === "roles") {
+      setHTML($("#cList"), CASAS.map(c => `<article class="panel cs" style="--cc:${cv(c.c)}">
+        <div class="h"><div class="lg">${esc(c.name.slice(0, 2).toUpperCase())}</div><div><div class="t">${esc(c.name)}</div><div class="p">${esc(c.kind)}</div></div></div>
+        <div class="x">${esc(c.desc)}</div><div class="p">${c.addr ? esc(c.addr) : "Endereço a confirmar"}</div>
+        <div class="sa"><a class="btn" href="${mapsLink(c)}" target="_blank" rel="noopener">${I.map} Como chegar</a>
+          <a class="btn" href="${igLink(c)}" target="_blank" rel="noopener">Ver festas ↗</a></div></article>`).join(""));
+      setHTML($("#cNote"), "A agenda de cada casa aparece aqui quando ela cadastrar as festas no app. Até lá, “Ver festas” abre a busca pelo perfil da casa.");
     } else {
-      setHTML($("#cList"), avs.length ? avs.map(a => `<article class="panel av" style="--sev:${cv(SEV[a.level].c)}">
+      setHTML($("#cList"), (nAv.length ? stat + nAv.slice(0, 12).map(newsCard).join("") : "") +
+        (avs.length ? `<div class="month">Ônibus</div>` + avs.map(a => `<article class="panel av" style="--sev:${cv(SEV[a.level].c)}">
         <div class="h"><span class="sev">${SEV[a.level].name}</span>${a.lines.length ? LINES.filter(l => a.lines.includes(l.id)).map(l => `<span class="chip" style="--c:${cv(l.color)}">${l.code}</span>`).join("") : '<span class="tag">todas as linhas</span>'}<span class="tag">exemplo</span></div>
         <div class="t">${esc(a.title)}</div><div class="x">${esc(a.text)}</div>
-        <div class="note">Até ${pd(a.to).getDate()} de ${MESES[pd(a.to).getMonth()]}</div></article>`).join("")
-        : '<p class="panel empty" style="padding:16px">Nenhum aviso no momento.</p>');
+        <div class="note">Até ${pd(a.to).getDate()} de ${MESES[pd(a.to).getMonth()]}</div></article>`).join("") : "") ||
+        stat + '<p class="panel empty" style="padding:16px">Nenhum aviso no momento.</p>');
+      setHTML($("#cNote"), "Avisos da prefeitura sobre trânsito, obras, ônibus e Defesa Civil aparecem aqui automaticamente.");
     }
   },
 };

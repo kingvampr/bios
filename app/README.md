@@ -27,4 +27,6 @@ Para gerar de novo: `./build.sh && cd apk && npm install && npm run sync && cd a
 - Visual de HUD (tema escuro por padrão, tema claro automático pelo celular).
 - Sem framework: HTML + JS puro (~88 KB) + Leaflet (~147 KB). O app inteiro tem ~3,9 MB.
 - Cada tela é montada uma vez e depois só atualiza o que muda (≈0,1 ms por atualização).
-- Mapa base: CARTO (Voyager/Dark Matter). Para lançar comercialmente (com anúncios), contratar um plano de mapa (CARTO, MapTiler ou Stadia) e trocar a URL em `MapV.restyle()`.
+- Mapa base: OpenStreetMap, sem chave. No tema escuro o próprio app escurece o mapa por CSS. Com muitos usuários, a política do OpenStreetMap pede um servidor de mapa próprio ou contratado; aí é só trocar a URL em `MapV.restyle()`.
+- Notícias da prefeitura: o app lê `riogrande.rs.gov.br` (página inicial e /noticias), pega os links de notícia e separa o que é evento (festa, show, feira, Natal, Carnaval…) e o que é aviso (trânsito, obras, ônibus, Defesa Civil). No APK a leitura sai pelo Android (CapacitorHttp), então não sofre bloqueio de CORS; no navegador fica o que estava salvo.
+- Aba Festas: Lambe, Orla, Salento, Gold e Cheers, com "Como chegar" e busca do perfil. Agenda de cada casa entra quando ela cadastrar.
