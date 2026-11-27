@@ -1,6 +1,6 @@
 {
-  "appId": "br.app.naparada",
-  "appName": "Na Parada",
+  "appId": "br.com.riograndecomvoce",
+  "appName": "Rio Grande com você",
   "webDir": "www",
   "android": { "allowMixedContent": false }
 }

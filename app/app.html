@@ -1,4 +1,4 @@
-<title>Na Parada</title>
+<title>Rio Grande com você</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
@@ -431,8 +431,8 @@ const Provider = {
    ESTADO (lembrado no aparelho)
    ================================================================ */
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("naparada:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("naparada:" + k, JSON.stringify(v)); } catch {} },
+  get(k, d) { try { const v = localStorage.getItem("rgcv:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("rgcv:" + k, JSON.stringify(v)); } catch {} },
 };
 const state = {
   view: "agora",
@@ -499,7 +499,7 @@ function renderAgora() {
 
   $("#v-agora").innerHTML = `<div class="wrap">
     <header class="top">
-      <div class="brand"><div class="brand-mark">NP</div><div><h1>Na Parada</h1><small>Rio Grande · RS</small></div></div>
+      <div class="brand"><div class="brand-mark">RG</div><div><h1>Rio Grande com você</h1><small>Ônibus e horários</small></div></div>
       <div class="clock" id="clock">${fmt(nowMin(now))}</div>
     </header>
 

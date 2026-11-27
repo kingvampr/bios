@@ -1,4 +1,4 @@
-package br.app.naparada;
+package br.com.riograndecomvoce;
 
 import com.getcapacitor.BridgeActivity;
 

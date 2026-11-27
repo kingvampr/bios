@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Na Parada</string>
-    <string name="title_activity_main">Na Parada</string>
-    <string name="package_name">br.app.naparada</string>
-    <string name="custom_url_scheme">br.app.naparada</string>
+    <string name="app_name">Rio Grande com você</string>
+    <string name="title_activity_main">Rio Grande com você</string>
+    <string name="package_name">br.com.riograndecomvoce</string>
+    <string name="custom_url_scheme">br.com.riograndecomvoce</string>
 </resources>

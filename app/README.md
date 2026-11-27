@@ -1,4 +1,4 @@
-# Na Parada — app de ônibus de Rio Grande (protótipo)
+# Rio Grande com você — app de ônibus de Rio Grande (protótipo)
 
 Protótipo de um app melhor para acompanhar os ônibus de Rio Grande (RS).
 
@@ -18,6 +18,6 @@ Para virar app de verdade, precisa:
 - `./build.sh` gera `dist/` (versão instalável no celular). Publique `dist/` em qualquer hospedagem com HTTPS (ex.: GitHub Pages) e use "Adicionar à tela inicial".
 
 ## APK (Android)
-`NaParada.apk` é a versão de teste (debug) para instalar direto no celular.
+`RioGrandeComVoce.apk` é a versão de teste (debug) para instalar direto no celular.
 Para gerar de novo: `./build.sh && cd apk && npm install && npm run sync && cd android && ./gradlew assembleDebug`
 (precisa do Android SDK; o APK sai em `apk/android/app/build/outputs/apk/debug/`).

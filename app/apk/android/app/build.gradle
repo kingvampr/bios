@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace "br.app.naparada"
+    namespace "br.com.riograndecomvoce"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "br.app.naparada"
+        applicationId "br.com.riograndecomvoce"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
