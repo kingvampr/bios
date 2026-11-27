@@ -25,9 +25,9 @@ App de ônibus e agenda da cidade de Rio Grande (RS). Notícias, festas e horár
 | Linhas, paradas e horários | GTFS oficial (zip) | `GTFS_URL` |
 | Ônibus ao vivo | GTFS-Realtime (VehiclePositions e TripUpdates) | `GTFS_RT_VEHICLES_URL`, `GTFS_RT_TRIPS_URL`, `GTFS_RT_AUTH_HEADER`, `GTFS_RT_AUTH_VALUE` |
 | Notícias, avisos e eventos da prefeitura | Site riogrande.rs.gov.br, a cada 15 min | (nenhuma) |
-| Festas no Instagram das casas | Instagram Graph API · Business Discovery, a cada 30 min | `IG_USER_ID`, `IG_TOKEN` + `instagram` em `venues.json` |
+| Festas no Instagram das casas | Instagram Graph API · Business Discovery, a cada 30 min | `IG_USER_ID`, `IG_TOKEN` + `instagram` em `data/venues.json` |
 | Festas no Sympla | API oficial do Sympla, com o token de cada produtor | `SYMPLA_TOKENS` (`casa:token,casa:token`) |
-| Cheers e outras | Cadastro no painel `/admin`, com o link obrigatório | `ADMIN_TOKEN` |
+| Cheers e outras | Painel `/admin` ou `data/festas.json` (sem servidor), com o link obrigatório | `ADMIN_TOKEN` |
 | Horários do Embaixador | Painel `/admin`, com o link obrigatório | `ADMIN_TOKEN` |
 
 Rotas: `/v1/status`, `/v1/bundle`, `/v1/live`, `/v1/vehicles`, `/v1/news`, `/v1/events`, `/v1/intercity` e `/admin`. O servidor também entrega o app em `/`.
@@ -45,7 +45,11 @@ Para colocar no ar, use Docker (`docker build -f server/Dockerfile -t rgcv .` de
 ```
 API_URL=https://seu-servidor ./build.sh && cd apk && npm run sync && cd android && ./gradlew assembleDebug
 ```
-Sem `API_URL`, o APK funciona do mesmo jeito: lê as notícias direto do site da prefeitura e mostra "aguardando" nas outras fontes.
+Sem `API_URL`, o APK funciona sozinho, sem servidor:
+- **Prefeitura**: o próprio celular lê riogrande.rs.gov.br (notícias, avisos e eventos, com data e resumo).
+- **Casas**: vão dentro do app (`data/venues.json`).
+- **Festas**: o app busca `data/festas.json` no GitHub a cada abertura. Para pôr uma festa, edite esse arquivo pelo site do GitHub, com o link da fonte; não precisa gerar outro APK. O endereço pode ser trocado com `FESTAS_URL=... ./build.sh`.
+- Instagram e Sympla automáticos continuam precisando do servidor, porque os tokens não podem ir dentro do APK.
 
 ## O que falta para lançar
 1. **GTFS e GTFS-Realtime**: pedidos à prefeitura pela LAI. A Mobilibus (app Cartão Rio Grande, `br.mobilibus.cartaorg`) é quem tem o GPS. Peça os links do feed e a chave de acesso.
@@ -53,9 +57,9 @@ Sem `API_URL`, o APK funciona do mesmo jeito: lê as notícias direto do site da
    - Uma conta Instagram Profissional ligada a uma Página do Facebook.
    - Um app na Meta com `instagram_basic` e `pages_show_list`.
    - O token de longa duração, renovado a cada 60 dias.
-   - Os @ das casas em `venues.json`. As contas das casas precisam ser Profissionais e públicas.
+   - Os @ das casas em `data/venues.json`. As contas das casas precisam ser Profissionais e públicas.
 3. **Sympla**: cada casa gera um token no painel do Sympla, que entra em `SYMPLA_TOKENS`.
 4. **Cheers**: não tem API pública. Até haver parceria, os links das festas entram pelo painel.
 5. **Mapa**: com muitos usuários, contratar um serviço de mapa. É só trocar a URL em `MapV.restyle()`.
 
-As casas em `venues.json` só têm endereços com fonte pública. A fonte de cada endereço está no campo `sources`.
+As casas em `data/venues.json` só têm endereços com fonte pública. A fonte de cada endereço está no campo `sources`.

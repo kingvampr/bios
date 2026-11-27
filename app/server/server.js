@@ -27,7 +27,8 @@ function resolveEnv(v) {
 }
 const CFG = resolveEnv(JSON.parse(fs.readFileSync(path.join(ROOT, "config.json"), "utf8")));
 const PORT = +(process.env.PORT || CFG.port || 8787);
-const loadVenues = () => JSON.parse(fs.readFileSync(path.join(ROOT, "venues.json"), "utf8"));
+// As casas ficam em data/venues.json (o mesmo arquivo vai dentro do app).
+const loadVenues = () => { for (const f of [path.join(WEB, "data", "venues.json"), path.join(ROOT, "..", "data", "venues.json")]) { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch {} } return []; };
 
 // ---------- armazenamento simples em arquivo ----------
 const readJSON = (name, def) => { try { return JSON.parse(fs.readFileSync(path.join(DATA, name), "utf8")); } catch { return def; } };

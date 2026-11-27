@@ -501,9 +501,32 @@ const D = {
   sim: null, embLocal: null, simLines: false,
 };
 // Vão junto com o app: a rede SIMULADA (usada só enquanto não há linhas oficiais) e os horários oficiais do Embaixador.
+// Festas cadastradas em data/festas.json. O app busca a versão mais nova no GitHub,
+// assim dá para pôr uma festa editando o arquivo, sem servidor e sem gerar outro APK.
+const FESTAS_URL = (() => { const a = "__FESTAS__"; return a.startsWith("__") ? "https://raw.githubusercontent.com/kingvampr/bios/claude/cartao-rio-grande-app-riq2sg/app/data/festas.json" : a; })();
 async function loadLocal() {
   const get = async f => { try { const r = await fetch(f); return r.ok ? r.json() : null; } catch { return null; } };
-  [D.sim, D.embLocal] = await Promise.all([get("data/sim-network.json"), get("data/embaixador.json")]);
+  [D.sim, D.embLocal, D.venuesLocal, D.festasLocal] = await Promise.all([get("data/sim-network.json"), get("data/embaixador.json"), get("data/venues.json"), get("data/festas.json")]);
+  if (!D.events) localEvents();
+}
+// Agenda montada no próprio aparelho: casas + festas do arquivo + eventos divulgados pela prefeitura.
+function localEvents() {
+  const venues = D.venuesLocal || [], f = D.festasLocal || {}, news = (D.news && D.news.items) || [];
+  const items = (f.items || []).filter(e => e && e.id && e.title && e.start && e.sourceUrl).map(e => {
+    const v = venues.find(x => x.id === e.venue);
+    let host = ""; try { host = new URL(e.sourceUrl).hostname.replace(/^www\./, ""); } catch {}
+    const kind = /instagram/.test(host) ? "instagram" : /sympla/.test(host) ? "sympla" : /cheers/.test(host) ? "cheers" : /gov\.br$/.test(host) ? "prefeitura" : "link";
+    return { id: "f-" + e.id, title: e.title, start: e.start, end: e.end || null, hasTime: /T\d/.test(e.start), venue: e.venue || null,
+      place: e.place || (v && v.name) || null, addr: e.addr || (v && v.addr) || null, pos: e.pos || (v && v.pos) || null, image: e.image || null, text: e.text || null,
+      postedAt: null, source: { kind, name: e.sourceName || host || "link", url: e.sourceUrl } };
+  }).sort((a, b) => String(a.start).localeCompare(String(b.start)));
+  const fromNews = news.filter(n => n.kind === "evento").map(n => ({ id: "pref-" + n.id, title: n.title, start: null, end: null, hasTime: false, venue: null, place: null, pos: null,
+    image: n.image, text: n.summary, postedAt: n.date, source: n.source, newsOnly: true }));
+  D.events = { at: f.updatedAt ? new Date(f.updatedAt + "T12:00:00-03:00").toISOString() : null, items, news: fromNews, venues, local: true };
+}
+async function loadFestasRemote() {
+  try { const r = await fetch(FESTAS_URL + "?t=" + Math.floor(Date.now() / 300e3), { cache: "no-store" }); if (r.ok) { const j = await r.json(); if (j && Array.isArray(j.items)) { D.festasLocal = j; store.set("c:festas", j); } } }
+  catch { const c = store.get("c:festas", null); if (c) D.festasLocal = c; }
 }
 const intercity = () => (D.intercity && D.intercity.dirs) ? D.intercity : (D.embLocal && D.embLocal.dirs) ? D.embLocal : null;
 let STOPS = {}, LINES = [], TRIPIDX = new Map(), STOPLINES = new Map();
@@ -595,26 +618,70 @@ async function cacheDel(k) { try { if (window.caches) await (await caches.open("
 async function loadLive() { if (await pull("live", "/v1/live", false)) { D.liveAt = Date.now(); Live.ingest(); } }
 async function loadCity() {
   await Promise.all([pull("news", "/v1/news"), pull("events", "/v1/events"), pull("intercity", "/v1/intercity"), pull("status", "/v1/status", false)]);
-  if (D.errors.news && window.Capacitor) await Fallback.news();
+  if (D.errors.news) await Fallback.news();
+  if (D.errors.events || !D.events || D.events.local) { await loadFestasRemote(); localEvents(); }
   refreshAll();
 }
 
-/* Sem servidor, o APK ainda lê as notícias direto do site da prefeitura (só título e link). */
+/* Sem servidor, o próprio aparelho lê o site da prefeitura (no APK não há bloqueio de CORS).
+   Mesma leitura do server/lib/prefeitura.js: lista as notícias, abre as mais novas para pegar data, resumo e imagem. */
 const Fallback = {
-  async news() {
-    const pages = ["https://www.riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias"], got = new Map();
-    for (const u of pages) {
-      try {
-        const html = await (await fetch(u, { cache: "no-store" })).text();
-        const rx = /<a\b[^>]*href\s*=\s*["']([^"']*\/noticia\/(\d+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi; let m;
-        while ((m = rx.exec(html))) {
-          let url; try { url = new URL(m[1].replace(/&amp;/g, "&"), u); } catch { continue; }
-          const title = (url.searchParams.get("titulo") || m[3].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
-          if (title.length >= 12 && !got.has(m[2])) got.set(m[2], { id: m[2], title, url: url.href, date: null, kind: "noticia", source: { kind: "prefeitura", name: "Prefeitura do Rio Grande", url: url.href } });
-        }
-      } catch {}
+  ent: t => String(t || "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))),
+  clean(t) { return this.ent(String(t || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim(); },
+  sentence: t => (t && t === t.toUpperCase() && /[A-Z]/.test(t)) ? t.charAt(0) + t.slice(1).toLowerCase() : t,
+  RX_EV: /festa|festival|show|evento|carnaval|natal|r[eé]veillon|virada|feira|programa[cç][aã]o|apresenta|concerto|desfile|corrida|campeonato|torneio|copa|mostra|exposi[cç]|semana d|encontro|celebra|anivers[aá]rio|iemanj|navegantes|cultura|teatro|cinema|oficina|vacina[cç]|mutir[aã]o|sarau|baile|bloco|ver[aã]o/i,
+  RX_AV: /interdi|desvio|tr[aâ]nsito|bloqueio|[oô]nibus|transporte coletivo|itiner[aá]rio|obra|alerta|defesa civil|falta d.[aá]gua|abastecimento|energia el|temporal|ciclone|suspens|hor[aá]rio especial|tarifa|passagem/i,
+  async text(u, ms = 12000) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(u, { cache: "no-store", signal: c.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.text(); } finally { clearTimeout(t); }
+  },
+  list(html, base) {
+    const out = new Map(), rx = /<a\b[^>]*href\s*=\s*["']([^"']*(?:\/noticia\/\d+|noticias\/detalhes\+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi; let m;
+    while ((m = rx.exec(html))) {
+      let url; try { url = new URL(this.ent(m[1]), base); } catch { continue; }
+      if (!/(^|\.)riogrande\.rs\.gov\.br$/i.test(url.hostname)) continue;
+      url.protocol = "https:"; if (!url.hostname.startsWith("www.")) url.hostname = "www." + url.hostname;
+      const idm = url.pathname.match(/\/noticia\/(\d+)/) || url.pathname.match(/detalhes\+([0-9a-f]+)/i); if (!idm) continue;
+      let title = url.searchParams.get("titulo") || this.clean(m[2]);
+      if (!title || title.length < 12) { const slug = url.pathname.match(/,,([^/]+?)\.html/); if (slug) title = slug[1].replace(/-/g, " "); }
+      if (!title || title.length < 12) continue;
+      const id = idm[1], prev = out.get(id);
+      if (!prev || title.length > prev.title.length) out.set(id, { id, title: this.sentence(title.trim()), url: url.href });
     }
-    if (got.size) { D.news = { at: new Date().toISOString(), state: "ok", items: [...got.values()].sort((a, b) => b.id - a.id) }; store.set("c:news", D.news); delete D.errors.news; }
+    return [...out.values()];
+  },
+  meta(html, prop) {
+    const tag = html.match(new RegExp(`<meta[^>]+(?:property|name)\\s*=\\s*["']${prop}["'][^>]*>`, "i")); if (!tag) return null;
+    const c = tag[0].match(/content\s*=\s*["']([^"']*)["']/i); return c ? this.ent(c[1]).trim() : null;
+  },
+  article(html, url) {
+    let date = this.meta(html, "article:published_time") || this.meta(html, "date");
+    if (!date) { const t = html.match(/<time[^>]+datetime\s*=\s*["']([^"']+)["']/i); if (t) date = t[1]; }
+    if (!date) { const d = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").match(/\b(\d{2})\/(\d{2})\/(20\d{2})\b/); if (d) date = `${d[3]}-${d[2]}-${d[1]}`; }
+    let iso = null; if (date) { const p = new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? date + "T12:00:00-03:00" : date); if (!isNaN(p)) iso = p.toISOString(); }
+    let image = this.meta(html, "og:image"); if (image) { try { image = new URL(image, url).href; } catch { image = null; } }
+    const desc = this.meta(html, "og:description") || this.meta(html, "description"), title = this.meta(html, "og:title");
+    return { date: iso, image: image || null, summary: desc ? this.clean(desc).slice(0, 280) : null, title: title ? this.sentence(this.clean(title)) : null };
+  },
+  kind(n) { return this.RX_AV.test(n.title) ? "aviso" : this.RX_EV.test(n.title + " " + (n.summary || "")) ? "evento" : "noticia"; },
+  async news() {
+    if (this.busy) return; this.busy = true;
+    try {
+      const pages = ["https://www.riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias"], found = new Map();
+      await Promise.all(pages.map(async u => { try { for (const n of this.list(await this.text(u), u)) if (!found.has(n.id)) found.set(n.id, n); } catch {} }));
+      if (!found.size) return;
+      const known = new Map(((D.news && D.news.items) || []).map(n => [n.id, n]));
+      const list = [...found.values()].sort((a, b) => (+b.id || 0) - (+a.id || 0) || String(b.id).localeCompare(a.id)).slice(0, 40);
+      const out = await Promise.all(list.map(async (n, i) => {
+        const k = known.get(n.id); let a = k && k.date ? k : null;
+        if (!a && i < 16) { try { a = this.article(await this.text(n.url, 10000), n.url); } catch {} }
+        const it = { id: n.id, url: n.url, title: a && a.title && a.title.length >= n.title.length ? a.title : n.title, date: a ? a.date : null, image: a ? a.image : null, summary: a ? a.summary : null };
+        return { ...it, kind: this.kind(it), source: { kind: "prefeitura", name: "Prefeitura do Rio Grande", url: n.url } };
+      }));
+      out.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (+b.id || 0) - (+a.id || 0));
+      D.news = { at: new Date().toISOString(), state: "ok", items: out, direct: true }; store.set("c:news", D.news); delete D.errors.news;
+    } finally { this.busy = false; }
   },
 };
 
@@ -1414,7 +1481,7 @@ const Cidade = {
         if (key !== last) { html += `<div class="month">${esc(key)}</div>`; last = key; }
         html += evCard(e, now);
       }
-      if (!items.length) html += waitBox("Nenhuma festa confirmada ainda", D.events ? "A agenda só mostra festas e eventos com data confirmada por uma fonte (Instagram das casas, Sympla, Cheers ou prefeitura)." : D.online === false ? "Sem conexão com o servidor do app agora." : "Carregando…");
+      if (!items.length) html += waitBox("Nenhuma festa confirmada ainda", D.events ? "A agenda só mostra festas com data confirmada por uma fonte (Instagram das casas, Sympla, Cheers ou prefeitura). Assim que uma for confirmada, ela aparece aqui." : "Carregando…");
       const pe = (D.events && D.events.news) || [];
       if (pe.length) html += `<div class="month">Programação divulgada pela prefeitura</div>` + pe.slice(0, 6).map(n => newsCard({ ...n, url: n.source.url, date: n.postedAt, summary: n.text, kind: "evento" })).join("");
       setHTML($("#cList"), html);
@@ -1429,13 +1496,13 @@ const Cidade = {
             ${bt ? `<div class="p" style="color:var(--ink)">De ônibus: ${bt.html}</div>` : ""}
             <div class="sa">${v.instagram ? extA("https://www.instagram.com/" + v.instagram + "/", "Instagram") : ""}<button class="btn" type="button" data-venue="${esc(v.id)}">${I.map} Detalhes</button></div></article>`;
         }).join("") : waitBox("Carregando casas…", "")));
-      setHTML($("#cNote"), "As festas das casas entram sozinhas quando a casa tem Instagram profissional ligado ao app ou token do Sympla, ou quando a equipe cadastra com o link do Cheers.");
+      setHTML($("#cNote"), "As festas das casas entram sozinhas quando a casa tem Instagram profissional ligado ao app ou token do Sympla, ou quando alguém põe a festa, com o link da fonte, no arquivo data/festas.json do GitHub.");
     } else {
       const k = state.prefKind;
       setHTML($("#cChips"), [["todas", "Tudo"], ["aviso", "Avisos"], ["evento", "Eventos"], ["noticia", "Notícias"]].map(([v, l]) => `<button class="fc" type="button" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join(""));
       const list = news.filter(n => k === "todas" || n.kind === k);
       setHTML($("#cList"), upd("Site da prefeitura", D.news && D.news.at) + (list.length ? list.slice(0, 30).map(newsCard).join("")
-        : waitBox(news.length ? "Nada nesta categoria agora" : "Notícias da prefeitura", news.length ? "" : D.online === false ? "Sem conexão com o servidor do app agora." : "Carregando as notícias do site oficial…")));
+        : waitBox(news.length ? "Nada nesta categoria agora" : "Notícias da prefeitura", news.length ? "" : D.errors.news && !Fallback.busy ? "Não consegui abrir riogrande.rs.gov.br agora. Confira a internet e toque em Atualizar." : "Lendo as notícias no site oficial…")));
       setHTML($("#cNote"), "Lido direto de riogrande.rs.gov.br. Avisos são notícias sobre trânsito, obras, ônibus e Defesa Civil.");
     }
   },

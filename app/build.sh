@@ -20,6 +20,8 @@ sed -i 's#https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js#le
 # Endereço do servidor de dados (API_URL=https://... ./build.sh). Vazio = mesmo endereço do app.
 API_URL="${API_URL:-}"
 [ -n "$API_URL" ] && sed -i "s|\"__API__\"|\"${API_URL%/}\"|" dist/index.html
+# De onde o app busca as festas cadastradas (padrão: data/festas.json no GitHub)
+[ -n "${FESTAS_URL:-}" ] && sed -i "s|\"__FESTAS__\"|\"${FESTAS_URL}\"|" dist/index.html
 cp manifest.webmanifest sw.js icon.svg vendor/leaflet.js dist/
 # rede SIMULADA (só usada sem linhas oficiais) e horários oficiais do Embaixador
 mkdir -p dist/data && cp data/*.json dist/data/

@@ -1,0 +1,5 @@
+{
+  "comoCadastrar": "Para pôr uma festa no app sem servidor, adicione um item em 'items' (edite este arquivo pelo site do GitHub). Campos: id (único), title, start (ex.: 2026-12-05T23:00:00-03:00), end (opcional), venue (gold, lambe, salento, orla ou null), place (se não for uma das casas), sourceUrl (link do Cheers, Instagram, Sympla ou site oficial, obrigatório), sourceName, image e text (opcionais). Só entre com festa de data confirmada pela fonte.",
+  "updatedAt": "2026-11-27",
+  "items": []
+}
