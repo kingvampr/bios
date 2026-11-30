@@ -632,24 +632,87 @@ const Fallback = {
   sentence: t => (t && t === t.toUpperCase() && /[A-Z]/.test(t)) ? t.charAt(0) + t.slice(1).toLowerCase() : t,
   RX_EV: /festa|festival|show|evento|carnaval|natal|r[eé]veillon|virada|feira|programa[cç][aã]o|apresenta|concerto|desfile|corrida|campeonato|torneio|copa|mostra|exposi[cç]|semana d|encontro|celebra|anivers[aá]rio|iemanj|navegantes|cultura|teatro|cinema|oficina|vacina[cç]|mutir[aã]o|sarau|baile|bloco|ver[aã]o/i,
   RX_AV: /interdi|desvio|tr[aâ]nsito|bloqueio|[oô]nibus|transporte coletivo|itiner[aá]rio|obra|alerta|defesa civil|falta d.[aá]gua|abastecimento|energia el|temporal|ciclone|suspens|hor[aá]rio especial|tarifa|passagem/i,
+  log: [],
   async text(u, ms = 12000) {
     const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
-    try { const r = await fetch(u, { cache: "no-store", signal: c.signal }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.text(); } finally { clearTimeout(t); }
+    try {
+      const r = await fetch(u, { cache: "no-store", signal: c.signal });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.text();
+    } catch (e) {
+      const m = e && e.name === "AbortError" ? "demorou demais" : String((e && e.message) || e).slice(0, 80);
+      this.log.push(u.replace(/^https?:\/\//, "") + ": " + m); throw e;
+    } finally { clearTimeout(t); }
   },
+  host: u => { try { return new URL(u).hostname; } catch { return ""; } },
+  okHost(h) { return /(^|\.)riogrande\.rs\.gov\.br$/i.test(h); },
+  add(out, id, title, url) {
+    title = this.clean(title || "");
+    if (!id || !title || title.length < 12) return;
+    const prev = out.get(id);
+    if (!prev || title.length > prev.title.length) out.set(id, { id, title: this.sentence(title.trim()), url });
+  },
+  // links de notícia no HTML: <a href>, rotas soltas em scripts/JSON (sites feitos em JavaScript) e endereços antigos detalhes+hex
   list(html, base) {
-    const out = new Map(), rx = /<a\b[^>]*href\s*=\s*["']([^"']*(?:\/noticia\/\d+|noticias\/detalhes\+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi; let m;
-    while ((m = rx.exec(html))) {
-      let url; try { url = new URL(this.ent(m[1]), base); } catch { continue; }
-      if (!/(^|\.)riogrande\.rs\.gov\.br$/i.test(url.hostname)) continue;
-      url.protocol = "https:"; if (!url.hostname.startsWith("www.")) url.hostname = "www." + url.hostname;
-      const idm = url.pathname.match(/\/noticia\/(\d+)/) || url.pathname.match(/detalhes\+([0-9a-f]+)/i); if (!idm) continue;
-      let title = url.searchParams.get("titulo") || this.clean(m[2]);
-      if (!title || title.length < 12) { const slug = url.pathname.match(/,,([^/]+?)\.html/); if (slug) title = slug[1].replace(/-/g, " "); }
-      if (!title || title.length < 12) continue;
-      const id = idm[1], prev = out.get(id);
-      if (!prev || title.length > prev.title.length) out.set(id, { id, title: this.sentence(title.trim()), url: url.href });
-    }
+    const out = new Map(); let m;
+    const rx = /<a\b[^>]*href\s*=\s*["']([^"']*(?:\/noticias?\/\d+|noticias\/detalhes\+)[^"']*)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    while ((m = rx.exec(html))) this.addUrl(out, m[1], base, this.clean(m[2]));
+    const loose = /["'(\s=]((?:https?:\/\/[a-z.]*riogrande\.rs\.gov\.br)?\/noticias?\/\d+(?:\?titulo=[^"'\s<>)\\]+)?)/gi;
+    while ((m = loose.exec(html))) this.addUrl(out, m[1], base, "");
+    for (const it of this.fromJSONText(html, base)) this.add(out, it.id, it.title, it.url);
     return [...out.values()];
+  },
+  addUrl(out, href, base, text) {
+    let url; try { url = new URL(this.ent(href).replace(/\\u002F/gi, "/").replace(/\\\//g, "/"), base); } catch { return; }
+    if (!this.okHost(url.hostname)) return;
+    url.protocol = "https:";
+    const idm = url.pathname.match(/\/noticias?\/(\d+)/) || url.pathname.match(/detalhes\+([0-9a-f]+)/i); if (!idm) return;
+    let title = url.searchParams.get("titulo") || text;
+    if (!title || title.length < 12) { const slug = url.pathname.match(/,,([^/]+?)\.html/); if (slug) title = slug[1].replace(/-/g, " "); }
+    this.add(out, idm[1], title, url.href);
+  },
+  // objetos {id, titulo|title, ...} dentro de JSON (API do site ou dados embutidos na página)
+  pick(o, keys) { for (const k of keys) { const v = o[k]; if (v != null && v !== "") return typeof v === "object" ? (v.rendered || v.url || v.src || null) : v; } return null; },
+  walk(j, base, out = [], depth = 0) {
+    if (!j || typeof j !== "object" || depth > 8 || out.length > 200) return out;
+    if (Array.isArray(j)) { for (const x of j) this.walk(x, base, out, depth + 1); return out; }
+    const id = this.pick(j, ["id", "codigo", "cod", "idNoticia", "noticiaId", "id_noticia"]);
+    const title = this.pick(j, ["titulo", "title", "tituloNoticia", "manchete", "nome"]);
+    if (id != null && typeof title === "string" && this.clean(title).length >= 12) {
+      const link = this.pick(j, ["link", "url", "permalink", "slug"]);
+      let url = null;
+      try { url = link && /^(https?:)?\//.test(link) ? new URL(link, base).href : null; } catch {}
+      if (!url || !this.okHost(this.host(url))) url = new URL("/noticia/" + id + "?titulo=" + encodeURIComponent(this.clean(title)), base).href;
+      const img = this.pick(j, ["imagem", "image", "imagemDestaque", "foto", "capa", "thumbnail", "imagemCapa", "jetpack_featured_media_url"]);
+      let image = null; try { image = img && typeof img === "string" ? new URL(img, base).href : null; } catch {}
+      const d = this.pick(j, ["dataPublicacao", "data_publicacao", "publicadoEm", "published_at", "date", "data", "dataCadastro", "created_at", "createdAt"]);
+      let date = null; if (typeof d === "string") { const br = d.match(/^(\d{2})\/(\d{2})\/(\d{4})/); const p = new Date(br ? `${br[3]}-${br[2]}-${br[1]}T12:00:00-03:00` : d); if (!isNaN(p)) date = p.toISOString(); }
+      const s = this.pick(j, ["resumo", "subtitulo", "chamada", "descricao", "excerpt", "summary", "lead"]);
+      out.push({ id: String(id), title: this.clean(title), url, image, date, summary: typeof s === "string" ? this.clean(s).slice(0, 280) || null : null });
+    }
+    for (const k in j) if (j[k] && typeof j[k] === "object") this.walk(j[k], base, out, depth + 1);
+    return out;
+  },
+  fromJSONText(txt, base) {
+    const out = [], blocks = [];
+    const t = txt.trim();
+    if (/^[\[{]/.test(t)) blocks.push(t);
+    const rx = /<script\b[^>]*(?:type\s*=\s*["']application\/(?:ld\+)?json["']|id\s*=\s*["']__NEXT_DATA__["'])[^>]*>([\s\S]*?)<\/script>/gi; let m;
+    while ((m = rx.exec(txt))) blocks.push(m[1]);
+    for (const b of blocks) { try { this.walk(JSON.parse(b), base, out); } catch {} }
+    return out;
+  },
+  rss(xml, base) {
+    const out = []; let m; const rx = /<item\b[\s\S]*?<\/item>/gi;
+    const tag = (s, n) => { const x = s.match(new RegExp(`<${n}[^>]*>([\\s\\S]*?)<\\/${n}>`, "i")); return x ? x[1].replace(/^<!\[CDATA\[|\]\]>$/g, "") : null; };
+    while ((m = rx.exec(xml))) {
+      const it = m[0], link = this.clean(tag(it, "link")), title = this.clean(tag(it, "title"));
+      if (!link || !title || !this.okHost(this.host(link))) continue;
+      const p = new Date(this.clean(tag(it, "pubDate")) || ""), desc = tag(it, "description");
+      const img = (it.match(/<(?:media:content|enclosure)[^>]+url\s*=\s*["']([^"']+)["']/i) || [])[1] || null;
+      out.push({ id: (link.match(/\/noticias?\/(\d+)/) || link.match(/detalhes\+([0-9a-f]+)/i) || [0, link])[1], title, url: link, image: img, date: isNaN(p) ? null : p.toISOString(), summary: desc ? this.clean(desc).slice(0, 280) || null : null });
+    }
+    return out;
   },
   meta(html, prop) {
     const tag = html.match(new RegExp(`<meta[^>]+(?:property|name)\\s*=\\s*["']${prop}["'][^>]*>`, "i")); if (!tag) return null;
@@ -665,22 +728,70 @@ const Fallback = {
     return { date: iso, image: image || null, summary: desc ? this.clean(desc).slice(0, 280) : null, title: title ? this.sentence(this.clean(title)) : null };
   },
   kind(n) { return this.RX_AV.test(n.title) ? "aviso" : this.RX_EV.test(n.title + " " + (n.summary || "")) ? "evento" : "noticia"; },
+  // páginas e endereços tentados, do mais provável ao menos provável; para no primeiro que der notícias
+  PAGES: ["https://riogrande.rs.gov.br/noticias", "https://riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias", "https://www.riogrande.rs.gov.br/",
+    "https://www.riogrande.rs.gov.br/consulta/index.php/noticias"],
+  FEEDS: ["https://riogrande.rs.gov.br/feed", "https://riogrande.rs.gov.br/rss", "https://riogrande.rs.gov.br/wp-json/wp/v2/posts?per_page=40&_embed=1",
+    "https://riogrande.rs.gov.br/api/noticias", "https://riogrande.rs.gov.br/api/noticia"],
+  // site feito em JavaScript: procura no código do site o endereço da API de notícias
+  async apiFromScripts(html, base) {
+    const srcs = [...html.matchAll(/<script\b[^>]*src\s*=\s*["']([^"']+\.js[^"']*)["']/gi)].map(m => { try { return new URL(m[1], base).href; } catch { return null; } })
+      .filter(u => u && this.okHost(this.host(u))).slice(0, 4);
+    const found = new Set();
+    for (const s of srcs) {
+      let js; try { js = await this.text(s, 12000); } catch { continue; }
+      for (const m of js.matchAll(/["'`]((?:https?:\/\/[a-z0-9.-]+)?\/[a-z0-9_\/.-]*(?:api|wp-json|graphql)[a-z0-9_\/.-]*noticia[a-z0-9_\/.-]*)["'`]/gi)) found.add(m[1]);
+      for (const m of js.matchAll(/["'`](https?:\/\/[a-z0-9.-]*api[a-z0-9.-]*\.[a-z]{2,}[a-z0-9_\/.-]*)["'`]/gi)) { found.add(m[1].replace(/\/$/, "") + "/noticias"); found.add(m[1].replace(/\/$/, "") + "/noticia"); }
+    }
+    return [...found].slice(0, 8).map(p => { try { return new URL(p, base).href; } catch { return null; } }).filter(Boolean);
+  },
+  async items() {
+    const found = new Map(), extra = new Map(), take = (arr, src) => { for (const n of arr) { if (!found.has(n.id)) found.set(n.id, n); if (n.date || n.image || n.summary) extra.set(n.id, n); } };
+    const shells = [];
+    const pages = await Promise.all(this.PAGES.map(u => this.text(u).catch(() => null)));
+    for (const [k, u] of this.PAGES.entries()) {
+      const html = pages[k]; if (html == null) continue;
+      const got = this.list(html, u);
+      this.log.push(u.replace(/^https?:\/\//, "") + ": " + got.length + " notícias na página");
+      take(got); if (found.size >= 8) break;
+      if (!got.length) shells.push([html, u]);
+    }
+    if (found.size < 3) {
+      const tries = [...this.FEEDS];
+      for (const [html, u] of shells.slice(0, 1)) try { tries.unshift(...await this.apiFromScripts(html, u)); } catch {}
+      for (const u of tries) {
+        let t; try { t = await this.text(u, 10000); } catch { continue; }
+        const got = /<rss|<feed|<item>/i.test(t.slice(0, 2000)) ? this.rss(t, u) : (() => { try { return this.walk(JSON.parse(t), u); } catch { return []; } })();
+        this.log.push(u.replace(/^https?:\/\//, "") + ": " + got.length + " notícias");
+        take(got); if (found.size) break;
+      }
+    }
+    return { found, extra };
+  },
   async news() {
-    if (this.busy) return; this.busy = true;
+    if (this.busy) return; this.busy = true; this.log = [];
     try {
-      const pages = ["https://www.riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias"], found = new Map();
-      await Promise.all(pages.map(async u => { try { for (const n of this.list(await this.text(u), u)) if (!found.has(n.id)) found.set(n.id, n); } catch {} }));
-      if (!found.size) return;
+      const { found, extra } = await this.items();
+      if (!found.size) { D.newsDiag = [...new Set(this.log.filter(l => /^(www\.)?riogrande\.rs\.gov\.br\/(noticias)?:/.test(l)).map(l => l.replace(/^[^:]+: /, "")))].slice(0, 2); return; }
       const known = new Map(((D.news && D.news.items) || []).map(n => [n.id, n]));
-      const list = [...found.values()].sort((a, b) => (+b.id || 0) - (+a.id || 0) || String(b.id).localeCompare(a.id)).slice(0, 40);
+      const list = [...found.values()].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (+b.id || 0) - (+a.id || 0) || String(b.id).localeCompare(a.id)).slice(0, 40);
+      let generic = null; // página que só tem o "esqueleto" (site em JavaScript): título e resumo iguais em todas
       const out = await Promise.all(list.map(async (n, i) => {
-        const k = known.get(n.id); let a = k && k.date ? k : null;
+        const k = known.get(n.id), x = extra.get(n.id);
+        let a = k && k.date ? k : x && x.date ? x : null;
         if (!a && i < 16) { try { a = this.article(await this.text(n.url, 10000), n.url); } catch {} }
-        const it = { id: n.id, url: n.url, title: a && a.title && a.title.length >= n.title.length ? a.title : n.title, date: a ? a.date : null, image: a ? a.image : null, summary: a ? a.summary : null };
-        return { ...it, kind: this.kind(it), source: { kind: "prefeitura", name: "Prefeitura do Rio Grande", url: n.url } };
+        return { n, a };
       }));
-      out.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (+b.id || 0) - (+a.id || 0));
-      D.news = { at: new Date().toISOString(), state: "ok", items: out, direct: true }; store.set("c:news", D.news); delete D.errors.news;
+      const titles = out.map(o => o.a && o.a.title).filter(Boolean);
+      if (titles.length > 2 && new Set(titles).size === 1) generic = titles[0];
+      const items = out.map(({ n, a }) => {
+        if (a && generic && a.title === generic) a = { ...a, title: null, summary: null, image: a.image && out.filter(o => o.a && o.a.image === a.image).length > 2 ? null : a.image };
+        const it = { id: n.id, url: n.url, title: a && a.title && a.title.length >= n.title.length && !/^not[ií]cias\b/i.test(a.title) ? a.title : n.title,
+          date: (a && a.date) || n.date || null, image: (a && a.image) || n.image || null, summary: (a && a.summary) || n.summary || null };
+        return { ...it, kind: this.kind(it), source: { kind: "prefeitura", name: "Prefeitura do Rio Grande", url: n.url } };
+      });
+      items.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (+b.id || 0) - (+a.id || 0));
+      D.news = { at: new Date().toISOString(), state: "ok", items, direct: true }; store.set("c:news", D.news); delete D.errors.news; D.newsDiag = null;
     } finally { this.busy = false; }
   },
 };
@@ -1502,7 +1613,7 @@ const Cidade = {
       setHTML($("#cChips"), [["todas", "Tudo"], ["aviso", "Avisos"], ["evento", "Eventos"], ["noticia", "Notícias"]].map(([v, l]) => `<button class="fc" type="button" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join(""));
       const list = news.filter(n => k === "todas" || n.kind === k);
       setHTML($("#cList"), upd("Site da prefeitura", D.news && D.news.at) + (list.length ? list.slice(0, 30).map(newsCard).join("")
-        : waitBox(news.length ? "Nada nesta categoria agora" : "Notícias da prefeitura", news.length ? "" : D.errors.news && !Fallback.busy ? "Não consegui abrir riogrande.rs.gov.br agora. Confira a internet e toque em Atualizar." : "Lendo as notícias no site oficial…")));
+        : waitBox(news.length ? "Nada nesta categoria agora" : "Notícias da prefeitura", news.length ? "" : D.errors.news && !Fallback.busy ? "Não consegui ler as notícias de riogrande.rs.gov.br. Confira a internet e toque em Atualizar." + (D.newsDiag && D.newsDiag.length ? " (o site respondeu: " + esc(D.newsDiag.join(" / ")) + ")" : "") : "Lendo as notícias no site oficial…")));
       setHTML($("#cNote"), "Lido direto de riogrande.rs.gov.br. Avisos são notícias sobre trânsito, obras, ônibus e Defesa Civil.");
     }
   },
