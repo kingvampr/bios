@@ -667,6 +667,19 @@ const Fallback = {
     const loose = /["'(\s=]((?:https?:\/\/[a-z.]*riogrande\.rs\.gov\.br)?\/noticias?\/\d+(?:\?titulo=[^"'\s<>)\\]+)?)/gi;
     while ((m = loose.exec(html))) this.addUrl(out, m[1], base, "");
     for (const it of this.fromJSONText(html, base)) this.add(out, it.id, it.title, it.url);
+    if (!out.size) { // formato desconhecido (ex.: www2): links com "noticia" no caminho e texto de manchete
+      const gen = /<a\b([^>]*)href\s*=\s*["']([^"'#]*noticia[^"'#]*)["']([^>]*)>([\s\S]*?)<\/a>/gi;
+      while ((m = gen.exec(html))) {
+        let url; try { url = new URL(this.ent(m[2]), base); } catch { continue; }
+        if (!this.okHost(url.hostname) || /^\/?noticias\/?$/i.test(url.pathname) && !url.search) continue;
+        if (/[?&](page|pagina|p|start|limitstart)=\d+$/i.test(url.search) && url.pathname.replace(/\/$/, "").endsWith("noticias")) continue;
+        const attr = (m[1] + " " + m[3]).match(/title\s*=\s*["']([^"']{12,})["']/i);
+        const text = this.clean(m[4]), title = text.length >= 20 ? text : attr ? attr[1] : text;
+        if (title.length < 20 || title.split(" ").length < 4) continue;
+        const idm = url.pathname.match(/(\d{2,})/);
+        this.add(out, idm ? idm[1] : url.pathname + url.search, title, url.href);
+      }
+    }
     return [...out.values()];
   },
   addUrl(out, href, base, text) {
@@ -736,9 +749,10 @@ const Fallback = {
   },
   kind(n) { return this.RX_AV.test(n.title) ? "aviso" : this.RX_EV.test(n.title + " " + (n.summary || "")) ? "evento" : "noticia"; },
   // páginas e endereços tentados, do mais provável ao menos provável; para no primeiro que der notícias
-  PAGES: ["https://riogrande.rs.gov.br/noticias", "https://riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias", "https://www.riogrande.rs.gov.br/",
+  PAGES: ["https://www2.riogrande.rs.gov.br/noticias", "https://www2.riogrande.rs.gov.br/", "https://riogrande.rs.gov.br/noticias", "https://riogrande.rs.gov.br/", "https://www.riogrande.rs.gov.br/noticias", "https://www.riogrande.rs.gov.br/",
     "https://www.riogrande.rs.gov.br/consulta/index.php/noticias"],
-  FEEDS: ["https://riogrande.rs.gov.br/feed", "https://riogrande.rs.gov.br/rss", "https://riogrande.rs.gov.br/wp-json/wp/v2/posts?per_page=40&_embed=1",
+  FEEDS: ["https://www2.riogrande.rs.gov.br/feed/", "https://www2.riogrande.rs.gov.br/wp-json/wp/v2/posts?per_page=40&_embed=1", "https://www2.riogrande.rs.gov.br/noticias?format=feed&type=rss",
+    "https://www2.riogrande.rs.gov.br/rss", "https://www2.riogrande.rs.gov.br/api/noticias", "https://riogrande.rs.gov.br/feed", "https://riogrande.rs.gov.br/rss", "https://riogrande.rs.gov.br/wp-json/wp/v2/posts?per_page=40&_embed=1",
     "https://riogrande.rs.gov.br/api/noticias", "https://riogrande.rs.gov.br/api/noticia"],
   // site feito em JavaScript: procura no código do site o endereço da API de notícias
   async apiFromScripts(html, base) {
@@ -779,7 +793,7 @@ const Fallback = {
     if (this.busy) return; this.busy = true; this.log = [];
     try {
       const { found, extra } = await this.items();
-      if (!found.size) { D.newsDiag = [...new Set(this.log.filter(l => /^(www\.)?riogrande\.rs\.gov\.br\/(noticias)?:/.test(l)).map(l => l.replace(/^[^:]+: /, "")))].slice(0, 2); return; }
+      if (!found.size) { D.newsDiag = this.log.filter(l => /^www2\.riogrande\.rs\.gov\.br\/(noticias)?:|^riogrande\.rs\.gov\.br\/noticias:/.test(l)).slice(0, 3); return; }
       const known = new Map(((D.news && D.news.items) || []).map(n => [n.id, n]));
       const list = [...found.values()].sort((a, b) => (b.date || "").localeCompare(a.date || "") || (+b.id || 0) - (+a.id || 0) || String(b.id).localeCompare(a.id)).slice(0, 40);
       let generic = null; // página que só tem o "esqueleto" (site em JavaScript): título e resumo iguais em todas
@@ -1620,7 +1634,7 @@ const Cidade = {
       setHTML($("#cChips"), [["todas", "Tudo"], ["aviso", "Avisos"], ["evento", "Eventos"], ["noticia", "Notícias"]].map(([v, l]) => `<button class="fc" type="button" data-k="${v}" aria-pressed="${k === v}">${l}</button>`).join(""));
       const list = news.filter(n => k === "todas" || n.kind === k);
       setHTML($("#cList"), upd("Site da prefeitura", D.news && D.news.at) + (list.length ? list.slice(0, 30).map(newsCard).join("")
-        : waitBox(news.length ? "Nada nesta categoria agora" : "Notícias da prefeitura", news.length ? "" : D.errors.news && !Fallback.busy ? "Não consegui ler as notícias de riogrande.rs.gov.br. Confira a internet e toque em Atualizar." + (D.newsDiag && D.newsDiag.length ? " (o site respondeu: " + esc(D.newsDiag.join(" / ")) + ")" : "") : "Lendo as notícias no site oficial…")));
+        : waitBox(news.length ? "Nada nesta categoria agora" : "Notícias da prefeitura", news.length ? "" : D.errors.news && !Fallback.busy ? "Não consegui ler as notícias de riogrande.rs.gov.br. Confira a internet e toque em Atualizar." + (D.newsDiag && D.newsDiag.length ? " Resposta do site: " + esc(D.newsDiag.join(" · ")) : "") : "Lendo as notícias no site oficial…")));
       setHTML($("#cNote"), "Lido direto de riogrande.rs.gov.br. Avisos são notícias sobre trânsito, obras, ônibus e Defesa Civil.");
     }
   },
